@@ -9,10 +9,25 @@ const names = {
   goal: "obiettivo",
   tool: "strumento",
   shares: "ripartizione",
+  budget: "stima mensile",
+  issue: "anomalia",
+  note: "nota",
+  document: "documento",
+  charge: "costo singolo",
 };
 export function ProjectEditor({ form, data, close, change }) {
   const { type, row } = form;
-  const entity = ["tool", "goal"].includes(type) ? "items" : type;
+  const entity = [
+    "tool",
+    "goal",
+    "issue",
+    "note",
+    "document",
+    "charge",
+    "budget",
+  ].includes(type)
+    ? "items"
+    : type;
   const [error, setError] = useState(""),
     [busy, wait] = useState(false);
   const existing = data.shares.filter((s) => s.expense === row.id);
@@ -88,7 +103,17 @@ export function ProjectEditor({ form, data, close, change }) {
       values.cents = Math.round(Number(values.amount) * 100);
       delete values.amount;
     }
-    for (let k of ["client", "deadline", "url"])
+    if (type === "income") {
+      values.tax = Math.round(Number(values.vat || 0) * 100);
+      delete values.vat;
+      if (values.tax >= values.cents)
+        return setError("L’IVA deve essere inferiore al totale.");
+    }
+    if (type === "budget" && values.deadline && values.deadline < values.day)
+      return setError("La fine precede l’inizio.");
+    if (values.closed_on && values.closed_on < values.day)
+      return setError("La chiusura precede la segnalazione.");
+    for (let k of ["client", "deadline", "url", "closed_on", "day"])
       if (values[k] === "") values[k] = null;
     if (values.url && !values.url.startsWith("https://"))
       return setError("Inserisci un link HTTPS.");
@@ -243,18 +268,37 @@ export function ProjectEditor({ form, data, close, change }) {
                 {field("Scadenza", "deadline", "date", false)}
               </>
             )}
-            {type === "income" && (
+            {["income", "charge", "budget"].includes(type) && (
               <>
                 <section>
-                  {field("Importo", "amount", "number", true, {
-                    min: 0.01,
-                    max: 21474836.47,
-                    step: 0.01,
-                    defaultValue: row.cents / 100 || "",
-                  })}
+                  {field(
+                    type === "income" ? "Importo IVA inclusa" : "Importo",
+                    "amount",
+                    "number",
+                    true,
+                    {
+                      min: 0.01,
+                      max: 21474836.47,
+                      step: 0.01,
+                      defaultValue: row.cents / 100 || "",
+                    },
+                  )}
                   {field("Valuta", "currency", ["EUR", "USD"])}
                 </section>
-                {field("Stato", "status", ["Incassato", "Da incassare"])}
+              </>
+            )}
+            {type === "income" && (
+              <>
+                {field("IVA compresa nell’importo", "vat", "number", false, {
+                  min: 0,
+                  step: 0.01,
+                  defaultValue: (row.tax || 0) / 100,
+                })}
+                {field("Stato", "status", [
+                  "Incassato",
+                  "Da incassare",
+                  "Da verificare",
+                ])}
                 {field("Data effettiva o prevista", "day", "date")}
               </>
             )}
@@ -267,8 +311,38 @@ export function ProjectEditor({ form, data, close, change }) {
                 {field("Scadenza", "deadline", "date", false)}
               </>
             )}
-            {type === "tool" && field("Link HTTPS", "url", "url", false)}
-            {field("Note", "notes", "text", false, { maxLength: 1000 })}
+            {["issue", "note", "document", "charge", "budget"].includes(type) &&
+              field(
+                type === "issue"
+                  ? "Data segnalazione"
+                  : type === "budget"
+                    ? "Inizio stima"
+                    : "Data",
+                "day",
+                "date",
+                type !== "document",
+              )}
+            {type === "budget" &&
+              field("Fine stima", "deadline", "date", false)}
+            {type === "issue" &&
+              field(
+                "Risolta il · lascia vuoto se aperta",
+                "closed_on",
+                "date",
+                false,
+              )}
+            {["tool", "document", "issue", "note", "charge", "budget"].includes(
+              type,
+            ) && field("Link HTTPS", "url", "url", type === "document")}
+            <label>
+              Note
+              <textarea
+                name="notes"
+                rows="4"
+                maxLength={5000}
+                defaultValue={row.notes || ""}
+              />
+            </label>
           </>
         )}
         {error && <small role="alert">{error}</small>}

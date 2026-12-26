@@ -201,7 +201,11 @@ function App() {
     setCloud(empty());
     setReport(null);
     navigate(user ? 2 : 0);
-    show(null);
+    show(
+      !user && /^#progetto\/[a-f0-9-]{36}$/.test(location.hash)
+        ? "login"
+        : null,
+    );
     if (user) {
       wait(true);
       db.rpc("cost_analysis_portfolio").then(({ data, error }) => {
@@ -246,6 +250,10 @@ function App() {
       if (action === "login") {
         if (!db) throw Error();
         const { error } = await db.auth.signInWithPassword(item);
+        if (error?.code === "email_not_confirmed")
+          return fail(
+            "Conferma prima l’indirizzo email tramite il messaggio di Supabase.",
+          );
         if (error) throw error;
       } else await change("entries", action, item);
       if (action === "add") {

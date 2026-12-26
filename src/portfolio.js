@@ -136,18 +136,41 @@ export function periodData(data, m, year, currency) {
   const income = data.income.filter(
     (r) => contains(r.day) && r.currency === currency,
   );
+  const charges = data.items.filter(
+    (r) => r.kind === "charge" && r.currency === currency && contains(r.day),
+  );
+  const budgets = data.items
+    .filter((r) => r.kind === "budget" && r.currency === currency)
+    .map((r) => ({
+      ...r,
+      months: months.filter(
+        (n) => month(r.day) <= n && (!r.deadline || month(r.deadline) >= n),
+      ).length,
+    }))
+    .filter((r) => r.months);
   const numbers = (name) => {
     const match = (r) => r.project === name;
     const bills = linked.filter(match),
       entries = manual.filter(match),
+      services = charges.filter(match),
+      estimates = budgets.filter(match),
       revenues = income.filter(match);
     const received = total(revenues.filter((r) => r.status === "Incassato")),
-      expected = total(revenues.filter((r) => r.status !== "Incassato"));
+      expected = total(revenues.filter((r) => r.status === "Da incassare")),
+      unverified = total(revenues.filter((r) => r.status === "Da verificare")),
+      tax = revenues
+        .filter((r) => r.status === "Incassato")
+        .reduce((n, r) => n + (r.tax || 0), 0);
     const paid = total(bills.filter((r) => r.status === "Pagato")),
       pending = total(bills.filter((r) => r.status === "Fatturato"));
-    const costs = paid + pending + total(entries);
+    const costs = paid + pending + total(entries) + total(services);
     return {
       bills,
+      services,
+      tax,
+      unverified,
+      estimates,
+      forecast: estimates.reduce((sum, r) => sum + r.months * r.cents, 0),
       entries,
       revenues,
       received,
@@ -155,7 +178,7 @@ export function periodData(data, m, year, currency) {
       paid,
       pending,
       costs,
-      net: received ? received - costs : null,
+      net: received ? received - tax - costs : null,
     };
   };
   return {

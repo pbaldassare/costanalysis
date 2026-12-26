@@ -42,3 +42,11 @@ Apri Progetti nella demo o accedi per vedere i tuoi dati. Per il sito configura 
 - Le entrate si inseriscono a mano. Il risultato stimato sottrae agli incassi i costi manuali previsti e i documenti Gmail attribuiti con stato Pagato o Fatturato. Si usano le date dei documenti. Le somme attese e i rimborsi sono esclusi. Senza incassi la scheda mostra un trattino. EUR e USD si consultano separatamente.
 - Da ripartire permette di assegnare una spesa a uno o più progetti. Le quote sostituiscono il collegamento iniziale e devono sommare al 100%. Verifica eventuali doppioni tra costi manuali e fatture. I suggerimenti nella scheda Strumenti non ripartiscono importi.
 - Per i test di navigazione esegui `node checks/portfolio.mjs` con il server locale attivo. Per una copia privata in sola lettura salva il risultato della funzione in `imports/Progetti-report.json` e genera il file con `node checks/report.mjs imports/Progetti-report.json`.
+
+## Storia e cartella del progetto
+
+La scheda autenticata si apre anche con `#progetto/<uuid>`. La selezione è limitata ai progetti restituiti per l’utente corrente. La scheda mostra i collegamenti HTTPS inseriti in Strumenti. Storia, Diario, Anomalie e archivio dei documenti includono tutte le date. I collegamenti e i commit importati sono stati verificati al momento della raccolta. Le modifiche nel gestionale non aggiornano gli strumenti esterni.
+
+Le stime coprono i mesi compresi tra inizio e fine inclusi. Sono escluse dai costi attribuiti. Per il risultato si sottrae l’IVA indicata sugli incassi e si includono i costi singoli nella valuta selezionata. Le entrate da verificare sono distinte da quelle da incassare. L’importo IVA predefinito è zero.
+
+Per una copia locale modificabile, prepara un JSON privato con un solo progetto, le sole righe pertinenti e `focus` uguale all’ID del progetto. Usa lo stesso comando dei report Progetti. Il pulsante Scarica copia genera un nuovo HTML autonomo che contiene anche le modifiche. I dati restano in chiaro nella copia e non vengono sincronizzati. Conserva i file in uno spazio privato fuori da Git. Senza focus il report resta in sola lettura.

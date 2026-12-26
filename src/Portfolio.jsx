@@ -1,3 +1,4 @@
+import { Journal } from "./Journal.jsx";
 import React, { useState } from "react";
 import {
   Plus,
@@ -68,11 +69,15 @@ export function Portfolio({
   editCost,
   readonly = false,
 }) {
-  const [id, select] = useState(null),
+  const [id, select] = useState(() =>
+      readonly || data.focus
+        ? data.focus
+        : location.hash.match(/^#progetto\/([a-f0-9-]{36})$/)?.[1],
+    ),
     [tab, view] = useState("Sintesi"),
     [q, search] = useState(""),
     [mode, modeSet] = useState("Tutti"),
-    [year, annual] = useState(false),
+    [year, annual] = useState(!!data.focus || !!id),
     [currency, unit] = useState("EUR"),
     [form, open] = useState(null),
     [phase, setPhase] = useState("Aperte"),
@@ -118,12 +123,58 @@ export function Portfolio({
   const stats = p ? all.find((x) => x.id === id) : null;
   const subset = p ? [stats] : displayed;
   const value = (k) => subset.reduce((a, x) => a + x[k], 0);
-  const net = value("received") ? value("received") - value("costs") : null;
+  const collected = value("received") - value("tax");
+  const net = collected ? collected - value("costs") : null;
   const own = (t) => t.project === p?.name;
   const work = tasks.filter(own).sort(sortTasks),
     pending = work.filter(active);
   const goals = items.filter((x) => own(x) && x.kind === "goal"),
     tools = items.filter((x) => own(x) && x.kind === "tool");
+  const journal = items.filter(
+    (x) =>
+      own(x) &&
+      ["note", "event", "charge", "issue", "document"].includes(x.kind),
+  );
+  const issues = journal.filter((x) => x.kind === "issue");
+  const openIssues = issues.filter((x) => !x.closed_on);
+  const documents = journal.filter((x) => x.kind === "document");
+  const history = [
+    ...journal,
+    ...issues
+      .filter((x) => x.closed_on)
+      .map((x) => ({ ...x, day: x.closed_on, kind: "resolved", notes: null })),
+    ...data.income.filter(own).map((x) => ({ ...x, kind: "income" })),
+    ...data.entries.filter(own).map((x) => ({
+      ...x,
+      name: x.provider,
+      kind: "entry",
+      day: x.starts,
+      status: x.cadence,
+    })),
+    ...data.gmail
+      .flatMap((x) => distribute(x, shares))
+      .filter(own)
+      .map((x) => ({
+        ...x,
+        day: x.document_on,
+        kind: "expense",
+        name: x.provider,
+        notes: x.description,
+        url:
+          "https://mail.google.com/mail/u/0/#all/" +
+          encodeURIComponent(x.message_id),
+      })),
+  ];
+  const other = currency === "EUR" ? "USD" : "EUR";
+  const foreign = p && periodData(data, m, year, other).numbers(p.name);
+  const unpaid = data.income.filter(
+    (r) =>
+      own(r) && r.status === "Da incassare" && !stats?.revenues.includes(r),
+  );
+  const expectedTax =
+    stats?.revenues
+      .filter((r) => r.status === "Da incassare")
+      .reduce((n, r) => n + (r.tax || 0), 0) || 0;
   const customer = clients.find((x) => x.name === p?.client);
   const changeView = (t) => {
     view(t);
@@ -133,6 +184,14 @@ export function Portfolio({
   function go(row) {
     window.scrollTo(0, 0);
     select(row?.id || null);
+    if (!readonly && (!row || /^[a-f0-9-]{36}$/.test(row.id)))
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname +
+          location.search +
+          (row ? "#progetto/" + row.id : ""),
+      );
     changeView("Sintesi");
     setPhase("Aperte");
   }
@@ -155,12 +214,20 @@ export function Portfolio({
         <Pencil />
       </button>
     );
-  const newCost = !readonly && currency === "EUR" && (
-    <button onClick={() => editCost({ project: p.name, starts: date(m) })}>
-      <Plus />
-      Nuovo costo
-    </button>
-  );
+  const newCost =
+    currency === "USD" || !editCost
+      ? add("charge", "Nuovo costo", {
+          day: month(today) === m ? today : date(m),
+          currency,
+        })
+      : !readonly && (
+          <button
+            onClick={() => editCost({ project: p.name, starts: date(m) })}
+          >
+            <Plus />
+            Nuovo costo
+          </button>
+        );
   const input = (
     <label className="search">
       <Search />
@@ -174,6 +241,9 @@ export function Portfolio({
   const menu = p
     ? [
         "Sintesi",
+        "Storia",
+        "Diario",
+        "Anomalie",
         "Attività",
         "Entrate",
         "Costi",
@@ -186,9 +256,12 @@ export function Portfolio({
   const selected = p ? tab : tab === "Sintesi" ? "Progetti" : tab;
   const statement = (
     <>
-      Incassi meno costi del periodo. Sono inclusi costi manuali previsti,
-      documenti Gmail pagati e fatture con saldo da verificare. Rimborsi e spese
-      senza progetto restano separati. Le date Gmail sono quelle del documento.
+      Incassi al netto dell’IVA indicata meno costi del periodo. Sono inclusi
+      costi singoli, consumi attribuiti, costi manuali previsti, documenti Gmail
+      pagati e fatture con saldo da verificare. Rimborsi e spese senza progetto
+      restano separati. Le date Gmail sono quelle del documento. Le valute
+      restano separate. Le entrate da verificare sono escluse. Controlla
+      eventuali doppioni fra fonti.
     </>
   );
   const alloc = (r) =>
@@ -295,7 +368,7 @@ export function Portfolio({
   const empty = <p>Nessuna voce da mostrare.</p>;
   return (
     <div className="portfolio">
-      {p && (
+      {p && !data.focus && (
         <button className="back" onClick={() => go(null)}>
           <ArrowLeft />
           Tutti i progetti
@@ -342,12 +415,45 @@ export function Portfolio({
         </select>
         {!p && add("projects", "Nuovo progetto")}
       </section>
+      {p && (
+        <>
+          {p.notes && <p className="projectIntro">{p.notes}</p>}
+          <div className="connections">
+            <span>{p.client || p.status}</span>
+            {tools
+              .filter((r) => r.url?.startsWith("https://"))
+              .map((r) => (
+                <a
+                  key={r.id}
+                  href={r.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={r.notes || r.name}
+                  className={
+                    /incerto|proposto/i.test(r.notes) ? "unconfirmed" : ""
+                  }
+                >
+                  {r.name}
+                  {/incerto|proposto/i.test(r.notes) ? " · da verificare" : ""}
+                  <ArrowUpRight />
+                </a>
+              ))}
+          </div>
+        </>
+      )}
       <div className="metrics">
         <Tile
           name="Incassato"
           icon={Wallet}
           value={money(value("received"))}
-          info={money(value("expected")) + " da incassare"}
+          info={
+            money(value("expected")) +
+            " da incassare" +
+            (value("unverified")
+              ? " · " + money(value("unverified")) + " da verificare"
+              : "") +
+            (value("tax") ? " · IVA incassata " + money(value("tax")) : "")
+          }
         />
         <Tile
           name="Costi attribuiti"
@@ -362,7 +468,11 @@ export function Portfolio({
           info={
             net === null
               ? "Incassi non registrati"
-              : "Margine " + ((net / value("received")) * 100).toFixed(1) + "%"
+              : "Margine " +
+                ((net / collected) * 100).toLocaleString("it-IT", {
+                  maximumFractionDigits: 1,
+                }) +
+                "%"
           }
           color={net < 0 ? "late" : net > 0 ? "positive" : ""}
         />
@@ -378,6 +488,77 @@ export function Portfolio({
           }
         />
       </div>
+      {p && (
+        <div className="funds">
+          {(foreign.costs > 0 ||
+            foreign.forecast > 0 ||
+            foreign.received > 0 ||
+            foreign.expected > 0 ||
+            foreign.unverified > 0) && (
+            <button
+              onClick={() => {
+                unit(other);
+                changeView(
+                  foreign.costs || foreign.forecast ? "Costi" : "Entrate",
+                );
+              }}
+            >
+              Vedi {other} ·{" "}
+              {foreign.costs
+                ? (foreign.costs / 100).toLocaleString("it-IT", {
+                    minimumFractionDigits: 2,
+                  }) + " di costi"
+                : foreign.forecast
+                  ? "Stime"
+                  : "Entrate"}
+              <ChevronRight />
+            </button>
+          )}
+          {unpaid.length > 0 && (
+            <button
+              className="attention"
+              onClick={() => {
+                let r = unpaid[0];
+                setM(month(r.day));
+                unit(r.currency);
+                changeView("Entrate");
+              }}
+            >
+              Da incassare fuori periodo · {unpaid.length} <ChevronRight />
+            </button>
+          )}
+          {stats.estimates.map((r) => (
+            <button key={r.id} onClick={() => changeView("Costi")}>
+              {money(r.cents)}/mese stimati · {money(r.cents * r.months)} nel
+              periodo <ChevronRight />
+            </button>
+          ))}
+          {openIssues.length > 0 && (
+            <button
+              className="attention"
+              onClick={() => changeView("Anomalie")}
+            >
+              Anomalie aperte · {openIssues.length}
+              <ChevronRight />
+            </button>
+          )}
+          {data.income.some((r) => own(r) && r.status === "Da verificare") && (
+            <button
+              className="attention"
+              onClick={() => {
+                let r = data.income.find(
+                  (r) => own(r) && r.status === "Da verificare",
+                );
+                setM(month(r.day));
+                unit(r.currency);
+                changeView("Entrate");
+              }}
+            >
+              Verifica incassi <ChevronRight />
+            </button>
+          )}
+        </div>
+      )}
       <details className="method">
         <summary>Come viene calcolato il risultato?</summary>
         {statement}
@@ -538,11 +719,60 @@ export function Portfolio({
                     ? net < 0
                       ? "I costi superano gli incassi"
                       : "Incassi registrati nel periodo"
-                    : "Registra gli incassi per valutare il risultato"}
+                    : stats.expected
+                      ? "Da incassare " +
+                        money(stats.expected) +
+                        (expectedTax
+                          ? " · Imponibile " +
+                            money(stats.expected - expectedTax) +
+                            " · IVA " +
+                            money(expectedTax)
+                          : "")
+                      : "Registra gli incassi per valutare il risultato"}
                 </b>
+                {stats.expected > 0 && (
+                  <button onClick={() => changeView("Entrate")}>
+                    Vedi entrate <ChevronRight />
+                  </button>
+                )}
                 {newCost}
                 {add("income", "Nuova entrata", { day: date(m), currency })}
               </section>
+              <div className="pGrid journalSummary">
+                <article>
+                  <h2>
+                    Ultime novità{" "}
+                    <button onClick={() => changeView("Storia")}>
+                      Storia <ChevronRight />
+                    </button>
+                    {add("note", "Nuova nota", { day: today })}
+                  </h2>
+                  <Journal
+                    records={history.filter(
+                      (r) => r.kind !== "issue" || r.closed_on,
+                    )}
+                    preview
+                    edit={edit}
+                    readonly={readonly}
+                  />
+                </article>
+                <article>
+                  <h2>
+                    Anomalie aperte{" "}
+                    {add("issue", "Segnala anomalia", { day: today })}
+                  </h2>
+                  {openIssues.length ? (
+                    <Journal
+                      records={openIssues}
+                      preview
+                      edit={edit}
+                      readonly={readonly}
+                    />
+                  ) : (
+                    <p>Nessuna anomalia aperta.</p>
+                  )}
+                </article>
+              </div>
               <div className="pGrid">
                 <article>
                   <h2>
@@ -566,6 +796,11 @@ export function Portfolio({
                     <h2>Spese principali</h2>
                     {[
                       ...stats.entries,
+                      ...stats.services.map((x) => ({
+                        ...x,
+                        provider: x.name,
+                        status: fmt(x.day),
+                      })),
                       ...stats.bills.filter((r) =>
                         ["Pagato", "Fatturato"].includes(r.status),
                       ),
@@ -586,6 +821,36 @@ export function Portfolio({
                 </div>
               </div>
             </>
+          )}
+          {["Storia", "Diario", "Anomalie"].includes(tab) && (
+            <article>
+              <h2>
+                {tab} {input}
+                {tab !== "Anomalie" &&
+                  add("note", "Nuova nota", { day: today })}
+                {tab !== "Diario" &&
+                  add("issue", "Segnala anomalia", { day: today })}
+              </h2>
+              <p className="infoText">
+                Tutto lo storico del progetto, indipendentemente dal periodo e
+                dalla valuta selezionati.
+                {tab === "Anomalie"
+                  ? " Per chiudere una segnalazione inserisci la data di risoluzione."
+                  : ""}
+              </p>
+              <Journal
+                records={
+                  tab === "Storia"
+                    ? history
+                    : tab === "Diario"
+                      ? journal.filter((x) => x.kind === "note")
+                      : issues
+                }
+                edit={edit}
+                readonly={readonly}
+                query={q}
+              />
+            </article>
           )}
           {tab === "Attività" && (
             <article>
@@ -627,11 +892,28 @@ export function Portfolio({
                 Entrate · {label}
                 {add("income", "Nuova entrata", { day: date(m), currency })}
               </h2>
+              <p className="infoText">
+                Per registrare un pagamento modifica l’entrata, scegli Incassato
+                e inserisci la data effettiva. Il risultato esclude l’IVA
+                indicata.
+              </p>
               {stats.revenues.map((r) => (
                 <Line
                   key={r.id}
                   name={r.name}
-                  info={fmt(r.day) + " · " + r.status}
+                  info={[
+                    fmt(r.day),
+                    r.status,
+                    r.tax
+                      ? "IVA " +
+                        money(r.tax) +
+                        " · Netto " +
+                        money(r.cents - r.tax)
+                      : null,
+                    r.notes,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 >
                   <strong>{money(r.cents)}</strong>
                   {pen("income", r)}
@@ -646,6 +928,13 @@ export function Portfolio({
                 Costi · {label}
                 {newCost}
               </h2>
+              {stats.services.length > 0 && (
+                <Journal
+                  records={stats.services}
+                  edit={edit}
+                  readonly={readonly}
+                />
+              )}
               {stats.entries.map((r) => (
                 <Line
                   key={r.id + r.charge}
@@ -653,7 +942,7 @@ export function Portfolio({
                   info={fmt(r.charge) + " · " + r.kind + " · " + r.cadence}
                 >
                   <strong>{money(r.cents)}</strong>
-                  {!readonly && (
+                  {!readonly && editCost && (
                     <button title="Modifica costo" onClick={() => editCost(r)}>
                       <Pencil />
                     </button>
@@ -663,11 +952,47 @@ export function Portfolio({
               {stats.bills
                 .filter((r) => ["Pagato", "Fatturato"].includes(r.status))
                 .map(bill)}
-              {!stats.costs && empty}
+              {!stats.costs && (
+                <p>Nessun costo attribuito in {currency} nel periodo.</p>
+              )}
+              <h2>
+                Stime mensili{" "}
+                {add("budget", "Nuova stima", { day: date(m), currency })}
+              </h2>
+              <p className="infoText">
+                Le stime coprono i mesi inclusi nelle date indicate. Restano
+                separate dai costi attribuiti e dal risultato.
+              </p>
+              {stats.estimates.map((r) => (
+                <Line
+                  key={r.id}
+                  name={r.name + " · " + money(r.cents) + "/mese"}
+                  info={[
+                    fmt(r.day) +
+                      " – " +
+                      (r.deadline ? fmt(r.deadline) : "in corso"),
+                    r.months + " mesi nel periodo",
+                    r.notes,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                >
+                  <strong>{money(r.cents * r.months)}</strong>
+                  {r.url?.startsWith("https://") && (
+                    <External href={r.url}>Fonte</External>
+                  )}
+                  {pen("budget", r)}
+                </Line>
+              ))}
             </article>
           )}
           {tab === "Documenti" && (
             <article>
+              <h2>
+                Archivio del progetto{" "}
+                {add("document", "Collega documento", { day: today })}
+              </h2>
+              <Journal records={documents} edit={edit} readonly={readonly} />
               <h2>Documenti Gmail · {label}</h2>
               {stats.bills.map(bill)}
               {!stats.bills.length && empty}

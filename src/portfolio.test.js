@@ -63,3 +63,40 @@ test("La rimozione delle quote ripristina il progetto originale", () => {
   const cleared = localChange(set, "shares", "delete", { expense: "a" });
   assert.equal(periodData(cleared, m, false, "EUR").numbers("A").costs, 105);
 });
+test("Stima mensile separata, costi in valuta e IVA esclusa dal risultato", () => {
+  const data = {
+    ...empty(),
+    items: [
+      {
+        kind: "budget",
+        project: "A",
+        day: "2026-10-01",
+        deadline: "2027-12-31",
+        currency: "EUR",
+        cents: 1700,
+      },
+      { kind: "charge", project: "A", day, currency: "USD", cents: 790 },
+    ],
+    income: [
+      {
+        day,
+        project: "A",
+        status: "Da incassare",
+        currency: "EUR",
+        cents: 12200,
+        tax: 2200,
+      },
+    ],
+  };
+  const year = (n, c = "EUR") => periodData(data, n, true, c).numbers("A");
+  assert.equal(year(m).forecast, 5100);
+  assert.equal(year(m + 12).forecast, 20400);
+  assert.equal(year(m + 24).forecast, 0);
+  assert.equal(year(m).expected, 12200);
+  assert.equal(year(m).net, null);
+  assert.equal(year(m).costs, 0);
+  assert.equal(year(m, "USD").costs, 790);
+  data.income[0].status = "Incassato";
+  assert.equal(year(m).net, 10000);
+  assert.equal(year(m).received, 12200);
+});

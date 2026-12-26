@@ -52,3 +52,11 @@ Questo documento è pubblico. Usare esempi anonimi e conservare separatamente da
 ## Aggiornamento del 26 dicembre 2026
 
 La pagina I miei costi distingue spese fisse, variabili e da analizzare. La frequenza rimane indipendente dalla categoria e dal tipo. Per Supabase si parte dalle fatture pagate, separando piani, consumi, branch, crediti e previsioni. Si collegano le righe tramite i riferimenti tecnici. I criteri di ripartizione tra più clienti sullo stesso ambiente sono ancora da decidere. Il report è privato e consultabile localmente.
+
+## Scheda pilota e diario del progetto
+
+Il titolare vuole partire da un progetto reale e verificare come si collegano la sua storia, gli strumenti, le attività e i risultati. La scheda raccoglie i collegamenti a Todoist, repository, database e cartella Drive. Il diario accetta note datate. Le anomalie si chiudono inserendo la data di risoluzione. La storia mostra anche i cambiamenti tecnici selezionati e i movimenti economici.
+
+Il cliente che riceve la fattura può essere diverso dal nome del progetto. Nell’entrata si inseriscono importo lordo e IVA inclusa. Si registra il pagamento modificando la stessa voce e indicando la data effettiva. Un promemoria di pagamento da riconciliare non genera una seconda entrata.
+
+Il costo mensile stimato rimane separato dalle righe documentate. Una singola riga di consumo del database non comprende il canone o gli sconti condivisi. Il risultato rimane distinto per valuta.

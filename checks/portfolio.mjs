@@ -29,6 +29,29 @@ try {
     await field("amount", "550");
     await click("Salva");
     await page.getByText("Saldo", { exact: true }).waitFor();
+    await click("Diario");
+    await click("Nuova nota");
+    await field("name", "Test appunto");
+    await field("notes", "Testo su due righe\nSeconda riga");
+    await click("Salva");
+    await page.getByText("Test appunto", { exact: true }).waitFor();
+    await click("Anomalie");
+    await click("Segnala anomalia");
+    await field("name", "Test problema");
+    await field("day", "2026-01-02");
+    await click("Salva");
+    await page.getByTitle("Modifica Test problema").click();
+    await field("closed_on", "2026-01-03");
+    await click("Salva");
+    await click("Storia");
+    await page.getByText(/Risoluzione/).waitFor();
+    await fit();
+    await click("Costi");
+    await click("Nuova stima");
+    await field("name", "Quota servizi");
+    await field("amount", "15");
+    await click("Salva");
+    await page.getByText(/Quota servizi/).waitFor();
     await click("Obiettivi");
     await click("Obiettivo");
     await field("name", "Primo rilascio");
@@ -52,7 +75,10 @@ try {
     await click("Associa o cambia cliente");
     await page.locator("[name=client]").selectOption("Azienda");
     await click("Salva");
-    await page.getByText("Azienda", { exact: true }).waitFor();
+    await page
+      .locator(".pLine")
+      .getByText("Azienda", { exact: true })
+      .waitFor();
     await click("Tutti i progetti");
     await click("Da ripartire");
     await click("Ripartisci");
@@ -79,6 +105,53 @@ try {
       await click("Costi");
       await fit();
       await click("Documenti");
+      await fit();
+    }
+    if (process.argv[3]) {
+      await page.goto(pathToFileURL(process.argv[3]).href);
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      await fit();
+
+      for (const tab of [
+        "Storia",
+        "Diario",
+        "Anomalie",
+        "Entrate",
+        "Attività",
+        "Documenti",
+        "Costi",
+      ]) {
+        await page
+          .locator("nav")
+          .getByRole("button", { name: tab, exact: true })
+          .click();
+        await fit();
+      }
+      await click("Nuovo costo");
+      await field("name", "Prova costo");
+      await field("amount", "3.50");
+      await click("Salva");
+      await page
+        .getByText(/Prova costo/)
+        .first()
+        .waitFor();
+      await page.getByLabel("Valuta progetti").selectOption("USD");
+      await page.locator(".journalRow").first().waitFor();
+      await click("Diario");
+      await click("Nuova nota");
+      await field("name", "Test esportazione");
+      await field("notes", "Testo </script> libero");
+      await click("Salva");
+      const dl = page.waitForEvent("download");
+      await click("Scarica copia *");
+      const copy = await dl;
+      const source = await copy.createReadStream();
+      let bytes = [];
+      for await (const chunk of source) bytes.push(chunk);
+      await page.setContent(Buffer.concat(bytes).toString());
+      await click("Diario");
+      await page.getByText("Testo </script> libero", { exact: true }).waitFor();
+      await copy.delete();
       await fit();
     }
     assert.deepEqual(errors, []);
