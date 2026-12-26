@@ -48,6 +48,12 @@ export function sample(m) {
       i,
     ) => ({
       id: String(i),
+      kind:
+        provider === "Supabase"
+          ? "Da analizzare"
+          : provider === "OpenAI"
+            ? "Variabile"
+            : "Fisso",
       provider,
       project,
       category,

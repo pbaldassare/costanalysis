@@ -39,6 +39,34 @@ try {
     await page.locator(".project").first().click();
     await page.getByText("Accedi", { exact: true }).click();
     await page.locator("[name=email]").waitFor();
+    await page.getByLabel("Chiudi").click();
+    await page.getByTitle("I miei costi").click();
+    await page.getByRole("button", { name: /Costi fissi/ }).click();
+    assert.equal(
+      await page.locator("tbody tr").filter({ hasNotText: "Fisso" }).count(),
+      0,
+    );
+    await page.getByText("Registro completo").click();
+    await page.getByText("Fatture Supabase").click();
+    if (process.argv[2]) {
+      await page.locator("input[type=file]").setInputFiles(process.argv[2]);
+      await page.locator(".billing tbody tr").first().waitFor();
+      await page.getByLabel("Tipo ambiente").selectOption({ label: "Branch" });
+      assert((await page.locator(".summary").count()) > 1);
+      await page.goto(
+        new URL(
+          "../" + process.argv[2].replace(".json", ".html"),
+          import.meta.url,
+        ).href,
+      );
+      await page.locator(".billing tbody tr").first().waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      console.log(await page.locator(".metrics strong").allTextContents());
+    }
     console.log(width, "ok");
   }
 } finally {

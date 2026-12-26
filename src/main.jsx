@@ -27,6 +27,8 @@ import {
 import "@fontsource-variable/lexend";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
+import { Billing } from "./Billing.jsx";
+const kinds = ["Fisso", "Variabile", "Da analizzare"];
 import { date, total, due, sample } from "./costs";
 const env = import.meta.env;
 const db =
@@ -46,8 +48,9 @@ const label = (m) =>
 const palette = ["#2563eb", "#14b8a6", "#8b5cf6", "#f59e0b", "#94a3b8"];
 const nav = [
   ["Panoramica", LayoutDashboard],
-  ["Tutti i costi", ReceiptText],
+  ["I miei costi", ReceiptText],
   ["Progetti", FolderOpen],
+  ["Supabase", Database],
 ];
 const unique = (rows, key) => [...new Set(rows.map((r) => r[key]))].sort();
 function Charts({ rows, m, setM, active }) {
@@ -135,6 +138,10 @@ function App() {
     [modal, open] = useState(null),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [kind, setKind] = useState(""),
+    [category, setCategory] = useState(""),
+    [report, setReport] = useState(null),
+    [ledger, setLedger] = useState(false);
   const rows = user ? cloud : demo;
   const projects = unique(rows, "project");
   const filter = projects.includes(project) ? project : "";
@@ -142,14 +149,25 @@ function App() {
   const active = due(selected, m),
     sum = total(active),
     prev = total(due(selected, m - 1));
-  const visible = (page === 1 ? selected : active).filter((r) =>
-    [r.provider, r.category, r.project]
-      .join(" ")
-      .toLowerCase()
-      .includes(q.trim().toLowerCase()),
-  );
+  const categories = unique(rows, "category");
+  const visible = (page === 1 && ledger ? selected : active)
+    .filter(
+      (r) =>
+        page !== 1 ||
+        ((!kind || r.kind === kind) &&
+          (!categories.includes(category) || r.category === category)),
+    )
+    .filter((r) =>
+      [r.provider, r.category, r.project]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+    );
   function navigate(n) {
     setPage(n);
+    setKind("");
+    setCategory("");
+    setLedger(false);
     setQ("");
     setProject("");
   }
@@ -167,6 +185,7 @@ function App() {
   useEffect(() => {
     let alive = true;
     setCloud([]);
+    setReport(null);
     navigate(0);
     show(null);
     if (user) {
@@ -207,6 +226,8 @@ function App() {
               : rows.map((r) => (r.id === item.id ? item : r)),
         );
       if (action === "add") {
+        setKind("");
+        setCategory("");
         setProject("");
         setQ("");
         setM(
@@ -286,8 +307,16 @@ function App() {
             className={page === i ? "on" : ""}
             onClick={() => navigate(i)}
             title={title}
+            aria-label={title}
           >
             <Icon />
+            <span>
+              {title === "I miei costi"
+                ? "Costi"
+                : title === "Panoramica"
+                  ? "Home"
+                  : title}
+            </span>
           </button>
         ))}
       </aside>
@@ -315,7 +344,7 @@ function App() {
         </button>
       </header>
       <main>
-        {!user && (
+        {!user && page !== 3 && (
           <section className="demo">
             <Cloud />
             Demo · Dati di esempio. Le modifiche si perdono al ricaricamento.
@@ -325,170 +354,281 @@ function App() {
           </section>
         )}
         {error && !modal && <p role="alert">{error}</p>}
-        <section className="title">
-          <h1>{nav[page][0]}</h1>
-          {page !== 2 && (
-            <select
-              aria-label="Progetto"
-              value={filter}
-              onChange={(e) => setProject(e.target.value)}
-            >
-              <option value="">Tutti i progetti</option>
-              {projects.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          )}
-          {page !== 1 && (
-            <div className="month">
-              <button aria-label="Mese precedente" onClick={() => setM(m - 1)}>
-                <ChevronLeft />
-              </button>
-              <button
-                title="Torna al mese corrente"
-                onClick={() => setM(current)}
-              >
-                <CalendarDays />
-                {label(m)}
-              </button>
-              <button aria-label="Mese successivo" onClick={() => setM(m + 1)}>
-                <ChevronRight />
-              </button>
-            </div>
-          )}
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() =>
-              show({ project: filter || "Generale", starts: date(m) })
-            }
-          >
-            <Plus />
-            Nuovo costo
-          </button>
-        </section>
-        {page === 0 && (
-          <>
-            <div className="metrics">
-              {metrics.map(([name, value, Icon, detail], i) => (
-                <article key={name}>
-                  <div>
-                    <Icon />
-                    {name}
-                  </div>
-                  <strong>{money(value)}</strong>
-                  <small>{detail}</small>
-                </article>
-              ))}
-            </div>
-            <Charts {...{ rows: selected, m, setM, active }} />
-          </>
-        )}
-        {page === 2 ? (
-          <article>
-            <h2>Spesa mensile per progetto</h2>
-            {projects.map((p) => (
-              <button
-                className="project"
-                key={p}
-                onClick={() => {
-                  navigate(0);
-                  setProject(p);
-                }}
-              >
-                <FolderOpen />
-                {p}
-                <strong>
-                  {money(total(active.filter((r) => r.project === p)))}
-                </strong>
-                <ChevronRight />
-              </button>
-            ))}
-            {!projects.length && (
-              <p>Aggiungi un costo per creare il primo progetto.</p>
-            )}
-          </article>
+        {page === 3 ? (
+          <Billing report={report} setReport={setReport} />
         ) : (
-          <article className="list">
-            <h2>
-              {page ? "Registro dei costi" : "Costi del mese"}{" "}
-              <em>{visible.length}</em>
-              <label className="search">
-                <Search />
-                <input
-                  placeholder="Cerca costi…"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                />
-              </label>
-            </h2>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      "Fornitore",
-                      "Progetto",
-                      "Categoria",
-                      "Frequenza",
-                      page ? "Inizio" : "Addebito",
-                      "Importo",
-                      "",
-                    ].map((c) => (
-                      <th key={c}>{c}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <div>
-                          <span className="icon">
-                            {r.provider.toLowerCase() === "supabase" ? (
-                              <Database />
-                            ) : (
-                              <Boxes />
-                            )}
-                          </span>
-                          {r.provider}
-                        </div>
-                      </td>
-                      <td>{r.project}</td>
-                      <td>{r.category}</td>
-                      <td>
-                        <span className="pill">{r.cadence}</span>
-                      </td>
-                      <td>
-                        {(r.charge || r.starts).split("-").reverse().join("/")}
-                      </td>
-                      <td>
-                        <strong>{money(r.cents)}</strong>
-                      </td>
-                      <td>
-                        <button
-                          title={"Modifica " + r.provider}
-                          onClick={() => show(r)}
-                        >
-                          <Pencil />
-                        </button>
-                      </td>
-                    </tr>
+          <>
+            <section className="title">
+              <h1>{nav[page][0]}</h1>
+              {page !== 2 && (
+                <select
+                  aria-label="Progetto"
+                  value={filter}
+                  onChange={(e) => setProject(e.target.value)}
+                >
+                  <option value="">Tutti i progetti</option>
+                  {projects.map((p) => (
+                    <option key={p}>{p}</option>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            {!visible.length && (
-              <p>
-                {busy
-                  ? "Caricamento…"
-                  : q
-                    ? "Nessun risultato."
-                    : "Nessun costo da mostrare."}
-              </p>
+                </select>
+              )}
+              {(page !== 1 || !ledger) && (
+                <div className="month">
+                  <button
+                    aria-label="Mese precedente"
+                    onClick={() => setM(m - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    title="Torna al mese corrente"
+                    onClick={() => setM(current)}
+                  >
+                    <CalendarDays />
+                    {label(m)}
+                  </button>
+                  <button
+                    aria-label="Mese successivo"
+                    onClick={() => setM(m + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  show({ project: filter || "Generale", starts: date(m) })
+                }
+              >
+                <Plus />
+                Nuovo costo
+              </button>
+            </section>
+            {page === 0 && (
+              <>
+                <div className="metrics">
+                  {metrics.map(([name, value, Icon, detail], i) => (
+                    <article key={name}>
+                      <div>
+                        <Icon />
+                        {name}
+                      </div>
+                      <strong>{money(value)}</strong>
+                      <small>{detail}</small>
+                    </article>
+                  ))}
+                </div>
+                <Charts {...{ rows: selected, m, setM, active }} />
+              </>
             )}
-          </article>
-        )}
+            {page === 1 && (
+              <>
+                <div className="metrics kinds">
+                  {[
+                    ["Totale mese", "", Wallet],
+                    ["Costi fissi", "Fisso", Repeat2],
+                    ["Variabili", "Variabile", Layers],
+                    ["Da analizzare", "Da analizzare", Search],
+                  ].map(([name, value, Icon]) => {
+                    const subset = active.filter(
+                      (r) => !value || r.kind === value,
+                    );
+                    return (
+                      <article
+                        key={name}
+                        className={kind === value ? "selected" : ""}
+                      >
+                        <button
+                          aria-pressed={kind === value}
+                          onClick={() => setKind(value)}
+                        >
+                          <div>
+                            <Icon />
+                            {name}
+                          </div>
+                          <strong>{money(total(subset))}</strong>
+                          <small>
+                            {subset.length} addebiti · {label(m)}
+                          </small>
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+                <section className="tools">
+                  <button
+                    className={!ledger ? "on" : ""}
+                    onClick={() => setLedger(false)}
+                  >
+                    Mese
+                  </button>
+                  <button
+                    className={ledger ? "on" : ""}
+                    onClick={() => setLedger(true)}
+                  >
+                    Registro completo
+                  </button>
+                  <select
+                    aria-label="Categoria"
+                    value={categories.includes(category) ? category : ""}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="">Tutte le categorie</option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => navigate(3)}>
+                    <Database />
+                    Fatture Supabase
+                  </button>
+                </section>
+                {!ledger && (
+                  <div className="categories">
+                    {unique(visible, "category").map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setCategory(category === c ? "" : c)}
+                      >
+                        {c}{" "}
+                        <b>
+                          {money(
+                            total(visible.filter((r) => r.category === c)),
+                          )}
+                        </b>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {page === 2 ? (
+              <article>
+                <h2>Spesa mensile per progetto</h2>
+                {projects.map((p) => (
+                  <button
+                    className="project"
+                    key={p}
+                    onClick={() => {
+                      navigate(0);
+                      setProject(p);
+                    }}
+                  >
+                    <FolderOpen />
+                    {p}
+                    <strong>
+                      {money(total(active.filter((r) => r.project === p)))}
+                    </strong>
+                    <ChevronRight />
+                  </button>
+                ))}
+                {!projects.length && (
+                  <p>Aggiungi un costo per creare il primo progetto.</p>
+                )}
+              </article>
+            ) : (
+              <article className="list">
+                <h2>
+                  {page && ledger ? "Registro dei costi" : "Costi del mese"}{" "}
+                  <em>{visible.length}</em>
+                  {page === 1 && !ledger && (
+                    <strong>{money(total(visible))}</strong>
+                  )}
+                  <label className="search">
+                    <Search />
+                    <input
+                      placeholder="Cerca costi…"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                    />
+                  </label>
+                </h2>
+                <div className="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          "Fornitore",
+                          "Progetto",
+                          "Categoria",
+                          "Tipo",
+                          "Frequenza",
+                          page && ledger ? "Inizio" : "Addebito",
+                          "Importo",
+                          "",
+                        ].map((c) => (
+                          <th key={c}>{c}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visible.map((r) => (
+                        <tr key={r.id}>
+                          <td>
+                            <div>
+                              <span className="icon">
+                                {r.provider.toLowerCase() === "supabase" ? (
+                                  <Database />
+                                ) : (
+                                  <Boxes />
+                                )}
+                              </span>
+                              {r.provider}
+                            </div>
+                          </td>
+                          <td>{r.project}</td>
+                          <td>{r.category}</td>
+                          <td>
+                            <span
+                              className={
+                                r.kind === "Da analizzare"
+                                  ? "pill warn"
+                                  : "pill"
+                              }
+                            >
+                              {r.kind}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="pill">{r.cadence}</span>
+                          </td>
+                          <td>
+                            {(r.charge || r.starts)
+                              .split("-")
+                              .reverse()
+                              .join("/")}
+                          </td>
+                          <td>
+                            <strong>{money(r.cents)}</strong>
+                          </td>
+                          <td>
+                            <button
+                              title={"Modifica " + r.provider}
+                              onClick={() => show(r)}
+                            >
+                              <Pencil />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!visible.length && (
+                  <p>
+                    {busy
+                      ? "Caricamento…"
+                      : q
+                        ? "Nessun risultato."
+                        : "Nessun costo da mostrare."}
+                  </p>
+                )}
+              </article>
+            )}
+          </>
+        )}{" "}
       </main>
       {modal && (
         <dialog
@@ -544,7 +684,18 @@ function App() {
                   [
                     "category",
                     "Categoria",
-                    ["Database", "Hosting", "Software", "Altro"],
+                    [
+                      "Database",
+                      "Hosting",
+                      "Software",
+                      "Domini",
+                      "Intelligenza artificiale",
+                      "Marketing",
+                      "Collaboratori",
+                      "Ufficio",
+                      "Commissioni",
+                      "Altro",
+                    ],
                   ],
                 ].map(([k, name, options]) => (
                   <label key={k}>
@@ -567,6 +718,17 @@ function App() {
                 ))}
                 <section>
                   <label>
+                    Tipo di costo
+                    <select
+                      name="kind"
+                      defaultValue={modal.kind || "Da analizzare"}
+                    >
+                      {kinds.map((k) => (
+                        <option key={k}>{k}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
                     Importo (€)
                     <input
                       type="number"
@@ -578,6 +740,8 @@ function App() {
                       defaultValue={modal.cents / 100 || ""}
                     />
                   </label>
+                </section>
+                <section>
                   <label>
                     Frequenza
                     <select

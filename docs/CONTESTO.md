@@ -48,3 +48,7 @@ Un progetto presente su un portale non prova che ci sia stato un addebito. Prima
 Raccogliere la descrizione del titolare, riportare qui il flusso concordato e ordinare le funzioni per priorità. Per ogni decisione annotare la data, la scelta e il motivo.
 
 Questo documento è pubblico. Usare esempi anonimi e conservare separatamente dati personali, esportazioni, credenziali e fatture.
+
+## Aggiornamento del 26 dicembre 2026
+
+La pagina I miei costi distingue spese fisse, variabili e da analizzare. La frequenza rimane indipendente dalla categoria e dal tipo. Per Supabase si parte dalle fatture pagate, separando piani, consumi, branch, crediti e previsioni. Si collegano le righe tramite i riferimenti tecnici. I criteri di ripartizione tra più clienti sullo stesso ambiente sono ancora da decidere. Il report è privato e consultabile localmente.

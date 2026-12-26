@@ -13,3 +13,15 @@ La migrazione in supabase/migrations è già stata eseguita direttamente in SQL 
 ## Verifiche
 
 Esegui `npm test` e `npm run build`. Con Chrome installato e il server sulla porta 5187, esegui `node checks/ui.mjs` per provare la demo su desktop e mobile.
+
+## I miei costi
+
+La natura del costo (fisso, variabile o da analizzare) è indipendente dalla frequenza. I riquadri mostrano gli addebiti del mese per il progetto selezionato. Il registro completo mostra le serie, comprese quelle scadute e future. Le categorie sono personalizzabili.
+
+## Analisi Supabase
+
+La sezione Supabase legge un report JSON locale. Il file rimane in memoria e non viene caricato sul server. I pagamenti in USD vengono analizzati separatamente dal registro EUR. Il riepilogo usa i subtotali di fattura, i crediti e il costo dei branch. Le righe di dettaglio mostrano gli importi lordi arrotondati dal fornitore. I collegamenti ai progetti Todoist sono indicativi.
+
+Il formato del file è verificato in src/billing.js con un esempio sintetico in src/billing.test.js. Conservare i report nella cartella locale imports esclusa da Git. Per creare una copia autonoma consultabile offline eseguire `node checks/report.mjs imports/report.json`. Non pubblicare la cartella imports.
+
+Le migrazioni successive aggiungono le tabelle di lavoro, la funzione di importazione e la classificazione dei costi. Sono già state eseguite nel progetto condiviso. Le funzioni operano con i permessi del chiamante.

@@ -582,3 +582,141 @@ p {
     flex: 1 0 205px;
   }
 }
+aside button {
+  flex-direction: column;
+  gap: 4px;
+  width: 62px;
+  height: 58px;
+  font-size: 10px;
+}
+.tools,
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 17px 0;
+}
+.tools button:last-child {
+  margin-left: auto;
+  color: var(--blue);
+}
+.categories button {
+  font-size: 12px;
+  white-space: normal;
+  height: auto;
+  padding: 9px 12px;
+}
+.categories b,
+.billing b {
+  color: var(--blue);
+}
+.kinds article {
+  padding: 0;
+}
+.kinds button {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  padding: 19px;
+  border: none;
+  white-space: normal;
+}
+.kinds .selected {
+  outline: 2px solid var(--blue);
+}
+.warn {
+  background: #fff3dc;
+  color: #904b00;
+}
+.billing .summary {
+  padding: 0;
+  margin: 20px 0;
+}
+.summary h2,
+.summary > small {
+  padding: 16px 20px;
+}
+.summary small {
+  display: block;
+}
+.summary td small {
+  margin-top: 5px;
+  font: 11px monospace;
+}
+.summary td:last-child,
+.summary th:last-child {
+  text-align: right;
+  padding: 14px 20px;
+}
+.summary td:first-child,
+.summary td:nth-child(3) {
+  white-space: normal;
+  min-width: 145px;
+  max-width: 330px;
+}
+.summary td:first-child {
+  font-weight: 500;
+  line-height: 1.55;
+}
+.summary tr:hover {
+  background: #f8fafc;
+}
+.billing .metrics strong {
+  font-size: clamp(17px, 1.8vw, 26px);
+}
+.upload {
+  display: inline-flex;
+  position: relative;
+  background: var(--blue);
+  color: white;
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  overflow: hidden;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 2px solid navy;
+}
+.offline {
+  font-family: system-ui;
+  margin: 0 auto;
+  max-width: 1480px;
+}
+@media (max-width: 720px) {
+  .kinds button {
+    padding: 11px;
+  }
+  .kinds small {
+    font-size: 10px;
+  }
+  .tools button:last-child,
+  .tools .search {
+    margin: 0;
+  }
+  .tools select {
+    max-width: 100%;
+  }
+  .list h2 {
+    flex-wrap: wrap;
+  }
+  .billing .title h1 {
+    width: 100%;
+  }
+  .billing .metrics article {
+    padding: 10px;
+  }
+  .billing .metrics article div {
+    font-size: 11px;
+  }
+  .summary h2 {
+    flex-wrap: wrap;
+  }
+}
