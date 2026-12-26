@@ -1,0 +1,23 @@
+{
+  "name": "cost-analysis",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/lexend": "6.0.0",
+    "@supabase/supabase-js": "2.121.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.6"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}
