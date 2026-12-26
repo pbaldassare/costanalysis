@@ -48,6 +48,10 @@ try {
     );
     await page.getByText("Registro completo").click();
     await page.getByText("Fatture Supabase").click();
+    await page.getByTitle("Gmail", { exact: true }).click();
+    await page.getByText("Fatture Gmail", { exact: true }).waitFor();
+    assert.equal(await page.locator(".gmail tbody tr").count(), 0);
+    await page.getByTitle("Supabase", { exact: true }).click();
     if (process.argv[2]) {
       await page.locator("input[type=file]").setInputFiles(process.argv[2]);
       await page.locator(".billing tbody tr").first().waitFor();
@@ -66,6 +70,26 @@ try {
         ),
       );
       console.log(await page.locator(".metrics strong").allTextContents());
+    }
+    if (process.argv[3]) {
+      await page.goto(new URL("../" + process.argv[3], import.meta.url).href);
+      await page.locator(".gmail tbody tr").first().waitFor();
+      console.log(await page.locator(".metrics strong").allTextContents());
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      const n = await page.locator("tbody tr").count();
+      await page
+        .getByLabel("Progetto", { exact: true })
+        .selectOption({ index: 1 });
+      assert((await page.locator("tbody tr").count()) < n);
+      await page.getByText("Azzera filtri").click();
+      await page.locator("summary").first().click();
+      await page.locator(".notes a").first().waitFor();
+      assert.equal(await page.locator("tbody tr").count(), n);
+      console.log(n, "records");
     }
     console.log(width, "ok");
   }

@@ -25,3 +25,11 @@ La sezione Supabase legge un report JSON locale. Il file rimane in memoria e non
 Il formato del file è verificato in src/billing.js con un esempio sintetico in src/billing.test.js. Conservare i report nella cartella locale imports esclusa da Git. Per creare una copia autonoma consultabile offline eseguire `node checks/report.mjs imports/report.json`. Non pubblicare la cartella imports.
 
 Le migrazioni successive aggiungono le tabelle di lavoro, la funzione di importazione e la classificazione dei costi. Sono già state eseguite nel progetto condiviso. Le funzioni operano con i permessi del chiamante.
+
+## Fatture Gmail
+
+La vista Gmail mostra le voci importate per l’utente autenticato. La funzione di lettura opera con i privilegi del chiamante. Il client non ha accesso in scrittura alla tabella. Non vengono memorizzati corpi email o allegati. I riferimenti ai messaggi consentono di consultare gli originali con l’account Gmail corretto.
+
+Le date di ricezione delimitano la ricerca. La tabella mostra la data del documento quando disponibile. Le ricevute sono distinte dalle fatture senza prova del saldo, dalle autorizzazioni, dalle proforma e dai rimborsi. I progetti suggeriti non sono assegnazioni confermate. Gli importi restano nella valuta di origine e non si sommano automaticamente al registro manuale o ai report di altri portali. Questa importazione è puntuale.
+
+Per una copia offline usare `node checks/report.mjs imports/Gmail-report.json` su un array locale di voci. I file privati restano nella cartella imports.

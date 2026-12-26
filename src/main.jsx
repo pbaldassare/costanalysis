@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
+  Mail,
   ChartNoAxesCombined,
   LayoutDashboard,
   ReceiptText,
@@ -27,6 +28,7 @@ import {
 import "@fontsource-variable/lexend";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
+import { GmailPage } from "./Gmail.jsx";
 import { Billing } from "./Billing.jsx";
 const kinds = ["Fisso", "Variabile", "Da analizzare"];
 import { date, total, due, sample } from "./costs";
@@ -51,6 +53,7 @@ const nav = [
   ["I miei costi", ReceiptText],
   ["Progetti", FolderOpen],
   ["Supabase", Database],
+  ["Gmail", Mail],
 ];
 const unique = (rows, key) => [...new Set(rows.map((r) => r[key]))].sort();
 function Charts({ rows, m, setM, active }) {
@@ -344,7 +347,7 @@ function App() {
         </button>
       </header>
       <main>
-        {!user && page !== 3 && (
+        {!user && page < 3 && (
           <section className="demo">
             <Cloud />
             Demo · Dati di esempio. Le modifiche si perdono al ricaricamento.
@@ -354,7 +357,14 @@ function App() {
           </section>
         )}
         {error && !modal && <p role="alert">{error}</p>}
-        {page === 3 ? (
+        {page === 4 ? (
+          <GmailPage
+            key={user || "visitor"}
+            user={user}
+            db={db}
+            login={() => show("login")}
+          />
+        ) : page === 3 ? (
           <Billing report={report} setReport={setReport} />
         ) : (
           <>

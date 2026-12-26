@@ -720,3 +720,85 @@ aside button {
     flex-wrap: wrap;
   }
 }
+.gmail .metrics strong {
+  font-size: clamp(16px, 1.7vw, 25px);
+}
+.gmail .tools {
+  padding: 0 20px;
+  margin-top: 0;
+}
+.gmail .tools select {
+  max-width: 100%;
+}
+.legendText {
+  display: block;
+  padding: 0 20px 16px;
+  line-height: 1.55;
+}
+.gmail td small {
+  display: block;
+  margin-top: 5px;
+}
+.gmail summary {
+  cursor: pointer;
+  color: #1d4ed8;
+  font-weight: 500;
+}
+.gmail .notes {
+  display: grid;
+  white-space: normal;
+  max-width: 310px;
+  min-width: 195px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.gmail a {
+  color: var(--blue);
+  text-decoration: none;
+  font-size: 12px;
+}
+.gmail .paid {
+  background: #e2f8f0;
+  color: #006846;
+}
+.gmail .totals {
+  margin-top: 18px;
+}
+.gmail .totals section {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  padding: 12px 0;
+  border-bottom: var(--line);
+  font-size: 13px;
+}
+.gmail .totals span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gmail .totals h2 {
+  margin-bottom: 10px;
+}
+@media (max-width: 720px) {
+  .gmail .tools select {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+  .gmail .totals section {
+    font-size: 11px;
+  }
+  .gmail .metrics article {
+    padding: 9px;
+  }
+  .gmail .metrics article div {
+    font-size: 11px;
+  }
+  .gmail .metrics small {
+    font-size: 10px;
+  }
+  .gmail .title small {
+    width: 100%;
+  }
+  .gmail .search input {
+    width: 120px;
+  }
+}
