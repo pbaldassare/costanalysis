@@ -1232,3 +1232,20 @@ form textarea {
   margin-top: 5px;
   line-height: 1.55;
 }
+header .adminAccount {
+  color: #154cb4;
+  background: #eff6ff;
+  border-color: #dbe7fd;
+}
+header .adminAccount + button {
+  margin-left: 8px;
+}
+@media (max-width: 380px) {
+  header .adminAccount,
+  header .adminAccount + button {
+    padding-inline: 7px;
+  }
+  header strong {
+    font-size: 15px;
+  }
+}

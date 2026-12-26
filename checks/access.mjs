@@ -7,6 +7,7 @@ const name = "Cliente prova";
 const email = "test@example.invalid";
 const data = {
   ...empty(),
+  isWorkspaceAdmin: true,
   projects: [{ id, name, status: "Attivo" }],
   items: [
     {
@@ -81,6 +82,9 @@ try {
     await page.locator('[name="password"]').fill("synthetic-test");
     await page.locator(".access .primary").click();
     await page.getByRole("heading", { name, exact: true }).waitFor();
+    await click("Admin");
+    await page.getByLabel("Password attuale").waitFor();
+    await click("Chiudi");
     await click("Tutti i progetti");
     await page.locator(".recentProjects button").click();
     await page.getByRole("heading", { name, exact: true }).waitFor();

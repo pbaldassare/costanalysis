@@ -56,3 +56,9 @@ Per una copia locale modificabile, prepara un JSON privato con un solo progetto,
 Il collegamento diretto apre la pagina di accesso del gestionale se manca la sessione. Per chiedere l’email di conferma inserisci l’indirizzo dell’account esistente e premi **Richiedi conferma**. Dopo la conferma torna alla scheda originale ed esegui l’accesso. L’app non invia email all’apertura. La sezione Progetti mette in evidenza le schede con note, segnalazioni, aggiornamenti tecnici o costi singoli recenti.
 
 Con il server di sviluppo attivo, `node checks/access.mjs` controlla il percorso di accesso con risposte simulate, senza contattare il servizio di autenticazione.
+
+## Amministratore di uno spazio
+
+Un account dedicato di Supabase Auth può gestire lo spazio di un singolo titolare in Cost Analysis. La delega risiede in `cost_analysis.workspace_admins`. Solo l'amministrazione del database può assegnarla o revocarla. Il client può leggere solo la propria associazione. Le regole di accesso usano il titolare associato per la lettura e il salvataggio dei dati. Le altre applicazioni conservano i propri permessi. Le fatture Gmail restano in sola lettura.
+
+Il pulsante **Admin** permette di cambiare la password dell'account dedicato. Le credenziali e le associazioni reali restano fuori dal repository.

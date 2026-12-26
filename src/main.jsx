@@ -28,7 +28,7 @@ import {
 import "@fontsource-variable/lexend";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
-import { AccessForm } from "./AccessForm.jsx";
+import { AccessForm, AdminAccount } from "./AccessForm.jsx";
 import { Portfolio } from "./Portfolio.jsx";
 import { empty, localChange, demoPortfolio } from "./portfolio.js";
 import { GmailPage } from "./Gmail.jsx";
@@ -369,6 +369,11 @@ function App() {
         <strong>Cost Analysis</strong>
         <span>/</span>
         {nav[page][0]}
+        {user && loadedFor === user && cloud.isWorkspaceAdmin && (
+          <button className="adminAccount" onClick={() => show("admin")}>
+            Admin
+          </button>
+        )}
         <button
           disabled={busy}
           onClick={() =>
@@ -690,7 +695,9 @@ function App() {
             if (!busy) show(null);
           }}
         >
-          {login ? (
+          {modal === "admin" ? (
+            <AdminAccount db={db} close={() => show(null)} />
+          ) : login ? (
             <AccessForm db={db} close={() => show(null)} />
           ) : (
             <form onSubmit={submit}>

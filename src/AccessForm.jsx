@@ -123,3 +123,92 @@ export function AccessForm({ db, close, direct = false }) {
     </form>
   );
 }
+
+export function AdminAccount({ db, close }) {
+  const [busy, wait] = useState(false),
+    [error, fail] = useState(""),
+    [done, finish] = useState(false);
+  async function save(e) {
+    e.preventDefault();
+    if (busy) return;
+    const { current, next, repeat } = e.currentTarget.elements;
+    if (next.value !== repeat.value)
+      return fail("Le nuove password non coincidono.");
+    if (next.value === current.value)
+      return fail("Scegli una password diversa da quella attuale.");
+    wait(true);
+    fail("");
+    try {
+      const { error } = await db.auth.updateUser({
+        current_password: current.value,
+        password: next.value,
+      });
+      if (error) throw error;
+      finish(true);
+    } catch {
+      fail(
+        "Modifica non riuscita. Verifica la password attuale e prova ad accedere di nuovo.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <form className="access" onSubmit={save}>
+      <h2>
+        Amministratore
+        <button
+          type="button"
+          aria-label="Chiudi"
+          onClick={close}
+          disabled={busy}
+        >
+          <X />
+        </button>
+      </h2>
+      {done ? (
+        <div role="status">Password aggiornata.</div>
+      ) : (
+        <>
+          <small>
+            Puoi gestire i progetti e i dati di questo spazio in Cost Analysis.
+          </small>
+          <label>
+            Password attuale
+            <input
+              type="password"
+              autoComplete="current-password"
+              name="current"
+              required
+            />
+          </label>
+          <label>
+            Nuova password
+            <input
+              type="password"
+              autoComplete="new-password"
+              name="next"
+              required
+              minLength={12}
+              placeholder="Almeno 12 caratteri"
+            />
+          </label>
+          <label>
+            Ripeti la nuova password
+            <input
+              type="password"
+              autoComplete="new-password"
+              name="repeat"
+              required
+              minLength={12}
+            />
+          </label>
+          {error && <div role="alert">{error}</div>}
+          <button type="submit" className="primary" disabled={busy}>
+            Cambia password
+          </button>
+        </>
+      )}
+    </form>
+  );
+}
