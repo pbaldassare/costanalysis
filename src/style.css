@@ -802,3 +802,227 @@ aside button {
     width: 120px;
   }
 }
+.portfolio .title {
+  flex-wrap: wrap;
+}
+.portfolio h1 {
+  overflow-wrap: anywhere;
+}
+.portfolio h2 {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.portfolio a,
+.portfolio .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #2459ba;
+  font-size: 12px;
+  text-decoration: none;
+}
+.portfolio .back {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-bottom: 12px;
+}
+.portfolio nav {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid #dce5ef;
+  overflow: auto;
+  margin: 22px 0 16px;
+}
+.portfolio nav button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0 6px 6px;
+  background: none;
+  color: #475569;
+}
+.portfolio nav .chosen {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.portfolio .notice {
+  padding: 14px 16px;
+  background: #eef5ff;
+  margin-bottom: 14px;
+  border: 1px solid #d9e7ff;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.notice b {
+  font-weight: 500;
+  flex: 1;
+}
+.notice button {
+  color: var(--blue);
+}
+.notice .primary {
+  color: white;
+}
+.portfolio .notice small {
+  color: #425773;
+}
+.portfolio .metrics strong {
+  font-size: clamp(18px, 1.8vw, 26px);
+}
+.portfolio .method {
+  font-size: 12px;
+  color: #506178;
+  line-height: 1.6;
+}
+.method summary {
+  cursor: pointer;
+}
+.portfolio .project {
+  height: auto;
+  justify-content: flex-start;
+  background: none;
+  padding: 0;
+  color: #154cb4;
+  border: 0;
+  margin: 0 0 4px;
+  max-width: 330px;
+  white-space: normal;
+  text-align: left;
+}
+.portfolio td,
+.portfolio th {
+  text-align: right;
+  padding: 14px;
+}
+.portfolio td:first-child,
+.portfolio th:first-child {
+  text-align: left;
+  min-width: 190px;
+}
+.portfolio td:last-child {
+  width: auto;
+  padding: 14px;
+  font-weight: 600;
+}
+.pGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.pGrid > div {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.portfolio .pLine {
+  padding: 14px 0;
+  border-top: var(--line);
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+}
+.pLine > div {
+  flex: 1;
+  min-width: min(180px, 100%);
+  overflow-wrap: anywhere;
+}
+.pLine b {
+  font-weight: 500;
+}
+.pLine small {
+  display: block;
+  line-height: 1.65;
+  margin-top: 3px;
+}
+.pLine progress {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--blue);
+}
+.portfolio .late {
+  color: #ba3a23;
+}
+.portfolio .positive {
+  color: #008262;
+}
+.portfolio .search {
+  margin-left: auto;
+}
+.portfolio .pLine button {
+  padding: 0 9px;
+  height: 32px;
+}
+@media (max-width: 850px) {
+  .pGrid {
+    grid-template-columns: 1fr;
+  }
+  .portfolio .title select {
+    max-width: 112px;
+  }
+  .portfolio .notice b {
+    flex-basis: 100%;
+  }
+  .portfolio article {
+    padding: 13px;
+  }
+  .portfolio nav {
+    gap: 9px;
+  }
+  .portfolio .search {
+    margin: 0;
+  }
+  .portfolio .metrics article {
+    padding: 10px;
+  }
+  .portfolio .metrics article div {
+    font-size: 11px;
+  }
+  .portfolio h2 {
+    font-size: 15px;
+  }
+  .portfolio .title h1 {
+    width: 100%;
+  }
+  .portfolio .title .month {
+    flex-basis: 100%;
+  }
+  .portfolio .title .month button:nth-child(2) {
+    min-width: 116px;
+  }
+  .portfolio .search input {
+    width: 110px;
+  }
+}
+.portfolio h2 button {
+  width: auto;
+  min-width: max-content;
+}
+.portfolio nav button {
+  flex: none;
+}
+.portfolio h2 button.primary {
+  color: white;
+  background: #2563eb;
+}
+.portfolio .project {
+  min-height: 31px;
+}
+@media (max-width: 720px) {
+  .portfolio nav {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .portfolio nav button {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .portfolio .pLine strong {
+    white-space: nowrap;
+  }
+  .portfolio .title select {
+    max-width: 48%;
+  }
+}

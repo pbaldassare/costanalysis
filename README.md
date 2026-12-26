@@ -1,6 +1,6 @@
 # Cost Analysis
 
-Cruscotto in italiano per costi mensili, annuali e singoli, con importi in centesimi di euro. Gli addebiti sono calcolati dalle date inserite, senza importare fatture né verificare pagamenti. Le modifiche a una serie valgono anche per il passato. Per cambiare prezzo da una data, chiudi la serie precedente e inseriscine una nuova.
+Gestionale per progetti, attività e risultati economici. La sezione **Progetti** riunisce cliente, attività, obiettivi, strumenti, documenti, costi ed entrate. La panoramica dei costi manuali calcola gli addebiti dalle date inserite. Le modifiche a una serie valgono anche per il passato. Per cambiare prezzo da una data, chiudi la serie precedente e inseriscine una nuova.
 
 ## Avvio
 
@@ -8,7 +8,7 @@ Con Node 22.12+ esegui `npm ci`, poi `npm run dev -- --port 5187`. La demo usa d
 
 ## Database condiviso
 
-La migrazione in supabase/migrations è già stata eseguita direttamente in SQL sul progetto condiviso. Non riapplicarla e non sincronizzare in blocco la cronologia con quella delle altre app. Lo schema cost_analysis contiene le spese. La funzione public.cost_analysis_entries opera con i privilegi del chiamante. Ogni utente autenticato del progetto condiviso può gestire solo le proprie righe. La sessione del browser usa una chiave dedicata.
+Le migrazioni in supabase/migrations sono già state applicate sul progetto condiviso. Non riapplicarle e non sincronizzare in blocco la cronologia con quella delle altre app. Lo schema cost_analysis contiene le spese. La funzione public.cost_analysis_portfolio opera con i privilegi del chiamante e restituisce una vista aggiornata dopo ogni modifica. Ogni utente autenticato del progetto condiviso può gestire solo le proprie righe. La sessione del browser usa una chiave dedicata.
 
 ## Verifiche
 
@@ -30,6 +30,15 @@ Le migrazioni successive aggiungono le tabelle di lavoro, la funzione di importa
 
 La vista Gmail mostra le voci importate per l’utente autenticato. La funzione di lettura opera con i privilegi del chiamante. Il client non ha accesso in scrittura alla tabella. Non vengono memorizzati corpi email o allegati. I riferimenti ai messaggi consentono di consultare gli originali con l’account Gmail corretto.
 
-Le date di ricezione delimitano la ricerca. La tabella mostra la data del documento quando disponibile. Le ricevute sono distinte dalle fatture senza prova del saldo, dalle autorizzazioni, dalle proforma e dai rimborsi. I progetti suggeriti non sono assegnazioni confermate. Gli importi restano nella valuta di origine e non si sommano automaticamente al registro manuale o ai report di altri portali. Questa importazione è puntuale.
+Le date di ricezione delimitano la ricerca. La tabella mostra la data del documento quando disponibile. Le ricevute sono distinte dalle fatture senza prova del saldo, dalle autorizzazioni, dalle proforma e dai rimborsi. I progetti suggeriti non sono assegnazioni confermate. Gli importi restano nella valuta di origine. I documenti importati restano separati dal registro manuale e confluiscono nella stima per progetto se attribuiti. Questa importazione è puntuale.
 
 Per una copia offline usare `node checks/report.mjs imports/Gmail-report.json` su un array locale di voci. I file privati restano nella cartella imports.
+
+## Progetti
+
+Apri Progetti nella demo o accedi per vedere i tuoi dati. Per il sito configura VITE_SUPABASE_URL e VITE_SUPABASE_KEY in fase di build. Usa esclusivamente la chiave pubblicabile.
+
+- Todoist è una fotografia delle attività aperte. I collegamenti aprono gli originali. Le attività create qui restano nel gestionale.
+- Le entrate si inseriscono a mano. Il risultato stimato sottrae agli incassi i costi manuali previsti e i documenti Gmail attribuiti con stato Pagato o Fatturato. Si usano le date dei documenti. Le somme attese e i rimborsi sono esclusi. Senza incassi la scheda mostra un trattino. EUR e USD si consultano separatamente.
+- Da ripartire permette di assegnare una spesa a uno o più progetti. Le quote sostituiscono il collegamento iniziale e devono sommare al 100%. Verifica eventuali doppioni tra costi manuali e fatture. I suggerimenti nella scheda Strumenti non ripartiscono importi.
+- Per i test di navigazione esegui `node checks/portfolio.mjs` con il server locale attivo. Per una copia privata in sola lettura salva il risultato della funzione in `imports/Progetti-report.json` e genera il file con `node checks/report.mjs imports/Progetti-report.json`.

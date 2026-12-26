@@ -28,6 +28,8 @@ import {
 import "@fontsource-variable/lexend";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
+import { Portfolio } from "./Portfolio.jsx";
+import { empty, localChange, demoPortfolio } from "./portfolio.js";
 import { GmailPage } from "./Gmail.jsx";
 import { Billing } from "./Billing.jsx";
 const kinds = ["Fisso", "Variabile", "Da analizzare"];
@@ -132,8 +134,11 @@ function Charts({ rows, m, setM, active }) {
 }
 function App() {
   const [user, setUser] = useState(null),
-    [demo, setDemo] = useState(() => sample(current)),
-    [cloud, setCloud] = useState([]),
+    [demo, setDemo] = useState(() => ({
+      ...demoPortfolio(current),
+      entries: sample(current),
+    })),
+    [cloud, setCloud] = useState(empty),
     [page, setPage] = useState(0),
     [m, setM] = useState(current),
     [project, setProject] = useState(""),
@@ -145,8 +150,14 @@ function App() {
     [category, setCategory] = useState(""),
     [report, setReport] = useState(null),
     [ledger, setLedger] = useState(false);
-  const rows = user ? cloud : demo;
-  const projects = unique(rows, "project");
+  const portfolio = user ? cloud : demo;
+  const rows = portfolio.entries;
+  const projects = [
+    ...new Set([
+      ...unique(rows, "project"),
+      ...portfolio.projects.map((p) => p.name),
+    ]),
+  ].sort();
   const filter = projects.includes(project) ? project : "";
   const selected = rows.filter((r) => !filter || r.project === filter);
   const active = due(selected, m),
@@ -187,13 +198,13 @@ function App() {
   }, []);
   useEffect(() => {
     let alive = true;
-    setCloud([]);
+    setCloud(empty());
     setReport(null);
-    navigate(0);
+    navigate(user ? 2 : 0);
     show(null);
     if (user) {
       wait(true);
-      db.rpc("cost_analysis_entries").then(({ data, error }) => {
+      db.rpc("cost_analysis_portfolio").then(({ data, error }) => {
         if (alive) {
           wait(false);
           if (error) fail("Lettura fallita. Riprova aggiornando la pagina.");
@@ -205,6 +216,29 @@ function App() {
       alive = false;
     };
   }, [user]);
+  async function change(entity, action, item) {
+    if (user) {
+      const { data, error } = await db.rpc("cost_analysis_portfolio", {
+        entity,
+        action,
+        item,
+      });
+      if (error) throw error;
+      setCloud(data);
+    } else {
+      const updated = localChange(demo, entity, action, item);
+      if (
+        entity === "entries" &&
+        action !== "delete" &&
+        !updated.projects.some((p) => p.name === item.project)
+      )
+        updated.projects = [
+          ...updated.projects,
+          { name: item.project, id: crypto.randomUUID(), status: "Attivo" },
+        ];
+      setDemo(updated);
+    }
+  }
   async function save(action, item) {
     wait(true);
     fail("");
@@ -213,21 +247,7 @@ function App() {
         if (!db) throw Error();
         const { error } = await db.auth.signInWithPassword(item);
         if (error) throw error;
-      } else if (user) {
-        const { data, error } = await db.rpc("cost_analysis_entries", {
-          action,
-          item,
-        });
-        if (error) throw error;
-        setCloud(data);
-      } else
-        setDemo(
-          action === "add"
-            ? [{ ...item, id: crypto.randomUUID() }, ...rows]
-            : action === "delete"
-              ? rows.filter((r) => r.id !== item.id)
-              : rows.map((r) => (r.id === item.id ? item : r)),
-        );
+      } else await change("entries", action, item);
       if (action === "add") {
         setKind("");
         setCategory("");
@@ -357,7 +377,16 @@ function App() {
           </section>
         )}
         {error && !modal && <p role="alert">{error}</p>}
-        {page === 4 ? (
+        {page === 2 ? (
+          <Portfolio
+            key={user || "demo"}
+            data={portfolio}
+            m={m}
+            setM={setM}
+            change={change}
+            editCost={show}
+          />
+        ) : page === 4 ? (
           <GmailPage
             key={user || "visitor"}
             user={user}
@@ -369,7 +398,13 @@ function App() {
         ) : (
           <>
             <section className="title">
-              <h1>{nav[page][0]}</h1>
+              <h1>{page === 0 ? "Panoramica costi manuali" : nav[page][0]}</h1>
+              {page === 0 && (
+                <button onClick={() => navigate(2)}>
+                  <FolderOpen />
+                  Analisi progetti
+                </button>
+              )}
               {page !== 2 && (
                 <select
                   aria-label="Progetto"
@@ -514,129 +549,101 @@ function App() {
                 )}
               </>
             )}
-            {page === 2 ? (
-              <article>
-                <h2>Spesa mensile per progetto</h2>
-                {projects.map((p) => (
-                  <button
-                    className="project"
-                    key={p}
-                    onClick={() => {
-                      navigate(0);
-                      setProject(p);
-                    }}
-                  >
-                    <FolderOpen />
-                    {p}
-                    <strong>
-                      {money(total(active.filter((r) => r.project === p)))}
-                    </strong>
-                    <ChevronRight />
-                  </button>
-                ))}
-                {!projects.length && (
-                  <p>Aggiungi un costo per creare il primo progetto.</p>
+            <article className="list">
+              <h2>
+                {page && ledger ? "Registro dei costi" : "Costi del mese"}{" "}
+                <em>{visible.length}</em>
+                {page === 1 && !ledger && (
+                  <strong>{money(total(visible))}</strong>
                 )}
-              </article>
-            ) : (
-              <article className="list">
-                <h2>
-                  {page && ledger ? "Registro dei costi" : "Costi del mese"}{" "}
-                  <em>{visible.length}</em>
-                  {page === 1 && !ledger && (
-                    <strong>{money(total(visible))}</strong>
-                  )}
-                  <label className="search">
-                    <Search />
-                    <input
-                      placeholder="Cerca costi…"
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                    />
-                  </label>
-                </h2>
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        {[
-                          "Fornitore",
-                          "Progetto",
-                          "Categoria",
-                          "Tipo",
-                          "Frequenza",
-                          page && ledger ? "Inizio" : "Addebito",
-                          "Importo",
-                          "",
-                        ].map((c) => (
-                          <th key={c}>{c}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((r) => (
-                        <tr key={r.id}>
-                          <td>
-                            <div>
-                              <span className="icon">
-                                {r.provider.toLowerCase() === "supabase" ? (
-                                  <Database />
-                                ) : (
-                                  <Boxes />
-                                )}
-                              </span>
-                              {r.provider}
-                            </div>
-                          </td>
-                          <td>{r.project}</td>
-                          <td>{r.category}</td>
-                          <td>
-                            <span
-                              className={
-                                r.kind === "Da analizzare"
-                                  ? "pill warn"
-                                  : "pill"
-                              }
-                            >
-                              {r.kind}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="pill">{r.cadence}</span>
-                          </td>
-                          <td>
-                            {(r.charge || r.starts)
-                              .split("-")
-                              .reverse()
-                              .join("/")}
-                          </td>
-                          <td>
-                            <strong>{money(r.cents)}</strong>
-                          </td>
-                          <td>
-                            <button
-                              title={"Modifica " + r.provider}
-                              onClick={() => show(r)}
-                            >
-                              <Pencil />
-                            </button>
-                          </td>
-                        </tr>
+                <label className="search">
+                  <Search />
+                  <input
+                    placeholder="Cerca costi…"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                </label>
+              </h2>
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      {[
+                        "Fornitore",
+                        "Progetto",
+                        "Categoria",
+                        "Tipo",
+                        "Frequenza",
+                        page && ledger ? "Inizio" : "Addebito",
+                        "Importo",
+                        "",
+                      ].map((c) => (
+                        <th key={c}>{c}</th>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!visible.length && (
-                  <p>
-                    {busy
-                      ? "Caricamento…"
-                      : q
-                        ? "Nessun risultato."
-                        : "Nessun costo da mostrare."}
-                  </p>
-                )}
-              </article>
-            )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((r) => (
+                      <tr key={r.id}>
+                        <td>
+                          <div>
+                            <span className="icon">
+                              {r.provider.toLowerCase() === "supabase" ? (
+                                <Database />
+                              ) : (
+                                <Boxes />
+                              )}
+                            </span>
+                            {r.provider}
+                          </div>
+                        </td>
+                        <td>{r.project}</td>
+                        <td>{r.category}</td>
+                        <td>
+                          <span
+                            className={
+                              r.kind === "Da analizzare" ? "pill warn" : "pill"
+                            }
+                          >
+                            {r.kind}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="pill">{r.cadence}</span>
+                        </td>
+                        <td>
+                          {(r.charge || r.starts)
+                            .split("-")
+                            .reverse()
+                            .join("/")}
+                        </td>
+                        <td>
+                          <strong>{money(r.cents)}</strong>
+                        </td>
+                        <td>
+                          <button
+                            title={"Modifica " + r.provider}
+                            onClick={() => show(r)}
+                          >
+                            <Pencil />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!visible.length && (
+                <p>
+                  {busy
+                    ? "Caricamento…"
+                    : q
+                      ? "Nessun risultato."
+                      : "Nessun costo da mostrare."}
+                </p>
+              )}
+            </article>
           </>
         )}{" "}
       </main>

@@ -1,10 +1,10 @@
 # Cost Analysis · Contesto del progetto
 
-**Stato** — Raccolta delle esigenze. Il flusso di lavoro è ancora da definire.
+**Stato** — Prima versione delle schede progetto da provare insieme.
 
 ## Obiettivo
 
-Riunire in un unico gestionale i progetti, le attività, i clienti, i costi e i guadagni. La prima versione si concentra sulle spese. Il prossimo passo è descrivere come si svolge il lavoro quotidiano e quali decisioni deve aiutare a prendere il gestionale.
+Riunire in un unico gestionale i progetti, le attività, i clienti, i costi e i guadagni. Ogni progetto Todoist è un centro di costo e di ricavo. Il prossimo passo è descrivere come si svolge il lavoro quotidiano e quali decisioni deve aiutare a prendere il gestionale.
 
 ## Punti già definiti
 
@@ -30,22 +30,22 @@ Spazio per il racconto del flusso reale, da completare con il titolare del proge
 
 | Fonte | Disponibile oggi | Da decidere |
 | --- | --- | --- |
-| Todoist | Elenco progetti e attività aperte | Quali includere, se recuperare lo storico e come gestire gli aggiornamenti |
+| Todoist | Elenco progetti e attività aperte | Se recuperare lo storico e come gestire gli aggiornamenti |
 | Supabase | Elenco progetti accessibili | Dove leggere le fatture e come associare i costi ai progetti |
 | Altri portali | Da censire | Per ogni portale indicare quali dati servono e come ottenerli |
-| Clienti e incassi | Fonte da individuare | Quali informazioni importare e quali inserire a mano |
+| Clienti e incassi | Inserimento manuale | Quali informazioni importare e quali inserire a mano |
 
 Un progetto presente su un portale non prova che ci sia stato un addebito. Prima di calcolare il guadagno occorre definire quali importi usare e come evitare di contare due volte la stessa spesa.
 
 ## Stato della realizzazione
 
-- L’app attuale gestisce costi in euro, ricorrenze, filtri per progetto e riepiloghi mensili.
-- Nel database è stata predisposta una struttura preliminare per clienti, progetti, attività, entrate e importazione. Le nuove sezioni non sono ancora disponibili nell’interfaccia.
-- I dati iniziali sono stati raccolti in locale. Non è stato eseguito alcun caricamento di dati reali nel gestionale né è attiva una sincronizzazione.
+- Ogni scheda raccoglie costi, entrate, attività, obiettivi, strumenti, documenti e cliente. I dati importati da Todoist e Gmail sono riservati all’utente. Gli aggiornamenti dalle fonti esterne sono ancora manuali.
+- Il risultato mensile o annuale è una stima per valuta. Confronta gli incassi registrati con i costi manuali previsti e le spese pagate o fatturate attribuite al progetto. Il saldo delle fatture può essere da verificare. Una scheda senza incassi registrati non viene classificata in perdita.
+- Le spese condivise si ripartiscono per documento, in parti uguali o per percentuale. I collegamenti suggeriti agli strumenti restano da verificare.
 
-## Prossimo aggiornamento
+## Prossima revisione
 
-Raccogliere la descrizione del titolare, riportare qui il flusso concordato e ordinare le funzioni per priorità. Per ogni decisione annotare la data, la scelta e il motivo.
+Scegliere un progetto, controllare le fatture, registrare un incasso e verificare insieme il margine. Stabilire poi come trattare le spese generali, i rimborsi e i costi duplicati tra fonti.
 
 Questo documento è pubblico. Usare esempi anonimi e conservare separatamente dati personali, esportazioni, credenziali e fatture.
 
