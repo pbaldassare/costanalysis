@@ -1249,3 +1249,220 @@ header .adminAccount + button {
     font-size: 15px;
   }
 }
+.usageCard {
+  margin-bottom: 20px;
+  line-height: 1.55;
+}
+.usageCard h2 {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.usageCard h2 svg {
+  vertical-align: middle;
+  margin-right: 8px;
+  color: var(--blue);
+}
+.usageCard h3 {
+  font-size: 15px;
+  margin-top: 22px;
+}
+.usageCard small,
+.usageHint {
+  color: #506178;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.usageTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+.usageTools input {
+  flex: 1;
+  min-width: 145px;
+}
+.usageTools select,
+.usageTools button {
+  max-width: 100%;
+}
+.usageTools button[aria-pressed="true"],
+.usageFlag {
+  background: #fff7e6;
+  color: #894106;
+  border-color: #f5daac;
+}
+.usageFlag {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.usageList {
+  margin-top: 14px;
+  max-height: 490px;
+  overflow: auto;
+}
+.usageList button {
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  border: 0;
+  border-top: var(--line);
+  border-radius: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.3fr) minmax(70px, 1fr) 100px 20px;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  padding: 11px 6px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.usageList button > span > small {
+  display: block;
+  font-weight: 400;
+}
+.usageList button > strong {
+  text-align: right;
+}
+.usageBar {
+  height: 8px;
+  border-radius: 9px;
+  background: #edf2fa;
+  display: block;
+}
+.usageBar i {
+  display: block;
+  height: 100%;
+  background: #4280ed;
+  border-radius: 9px;
+}
+.usageList button > svg,
+.usageBack {
+  color: var(--blue);
+}
+.usageBack {
+  margin-bottom: 14px;
+}
+.usageFacts,
+.usageSplit,
+.usageLeaders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.usageFacts > div,
+.usageLeaders button {
+  background: #f6f9fd;
+  padding: 12px;
+  border-radius: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.usageFacts strong,
+.usageLeaders strong {
+  display: block;
+  font-size: 15px;
+  margin-top: 4px;
+}
+.usageLeaders button {
+  display: block;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  border-color: #e4edfa;
+}
+.usageLeaders button:hover {
+  background: #edf4ff;
+}
+.usageLeaders strong {
+  font-size: 20px;
+  color: #154cb4;
+}
+.usageLeaders span {
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 5px;
+}
+.usageSplit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.usageItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  padding: 10px 0;
+  border-top: var(--line);
+  font-size: 12px;
+}
+.usageItem span {
+  flex: 1;
+  min-width: 100px;
+}
+.usageItem small {
+  color: #2459ba;
+}
+.usageCard td,
+.usageCard th,
+.usageCard td:last-child {
+  padding: 10px 12px;
+  width: auto;
+  text-align: right;
+}
+.usageCard td:first-child,
+.usageCard th:first-child {
+  text-align: left;
+}
+.usageCard tbody tr:last-child {
+  background: #f1f6fc;
+  font-weight: 600;
+}
+.portfolio .projectUsage a {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  background: #eff6ff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  line-height: 1.55;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .usageLeaders,
+  .usageFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .usageSplit {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .usageList button {
+    grid-template-columns: 18px minmax(0, 1fr) 72px 15px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .usageBar {
+    grid-column: 2/4;
+    grid-row: 2;
+    height: 5px;
+  }
+  .usageCard {
+    padding: 13px;
+  }
+  .usageTools > * {
+    width: 100%;
+  }
+  .usageLeaders strong {
+    font-size: 16px;
+  }
+}

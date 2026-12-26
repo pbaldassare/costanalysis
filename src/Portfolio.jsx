@@ -1,3 +1,4 @@
+import { ProjectUsage } from "./Usage.jsx";
 import { Journal } from "./Journal.jsx";
 import React, { useState } from "react";
 import {
@@ -68,6 +69,7 @@ export function Portfolio({
   setM,
   editCost,
   personal = false,
+  usageReport,
   readonly = false,
 }) {
   const [id, select] = useState(() =>
@@ -456,6 +458,7 @@ export function Portfolio({
           </div>
         </>
       )}
+      {p && usageReport && <ProjectUsage report={usageReport} tools={tools} />}
       <div className="metrics">
         <Tile
           name="Incassato"

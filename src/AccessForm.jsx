@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ArrowRight, FolderLock, Mail, X } from "lucide-react";
 
-export function AccessForm({ db, close, direct = false }) {
+export function AccessForm({ db, close, direct = false, usage = false }) {
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState("");
   const [requested, setRequested] = useState(false);
@@ -52,7 +52,7 @@ export function AccessForm({ db, close, direct = false }) {
     <form className="access" onSubmit={send} noValidate>
       {direct && (
         <div className="accessIcon">
-          <FolderLock /> Progetto privato
+          <FolderLock /> {usage ? "Consumi Supabase" : "Progetto privato"}
         </div>
       )}
       <h2>
@@ -69,9 +69,11 @@ export function AccessForm({ db, close, direct = false }) {
         )}
       </h2>
       <small>
-        {direct
-          ? "Dopo l’accesso si aprirà direttamente la scheda del progetto."
-          : "Usa l’account collegato ai tuoi progetti."}
+        {usage
+          ? "Accedi per vedere i consumi e le fatture Supabase del tuo spazio."
+          : direct
+            ? "Dopo l’accesso si aprirà direttamente la scheda del progetto."
+            : "Usa l’account collegato ai tuoi progetti."}
       </small>
       <label>
         Email

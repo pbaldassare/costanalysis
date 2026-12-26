@@ -133,11 +133,13 @@ function Charts({ rows, m, setM, active }) {
     </div>
   );
 }
-const projectLink = () => /^#progetto\/[a-f0-9-]{36}$/.test(location.hash);
+const usageLink = (hash) => /^#supabase(?:\/[a-z0-9]{20})?$/.test(hash);
+const projectLink = () =>
+  usageLink(location.hash) || /^#progetto\/[a-f0-9-]{36}$/.test(location.hash);
 function App() {
   const [route, setRoute] = useState(location.hash);
   const [projectVisit, resetProjects] = useState(0);
-  const direct = /^#progetto\/[a-f0-9-]{36}$/.test(route);
+  const direct = usageLink(route) || /^#progetto\/[a-f0-9-]{36}$/.test(route);
   const [loadedFor, setLoadedFor] = useState(null);
   const [user, setUser] = useState(null),
     [demo, setDemo] = useState(() => ({
@@ -155,6 +157,7 @@ function App() {
   const [kind, setKind] = useState(""),
     [category, setCategory] = useState(""),
     [report, setReport] = useState(null),
+    [savedUsage, setSavedUsage] = useState(null),
     [ledger, setLedger] = useState(false);
   const portfolio = user ? cloud : demo;
   const rows = portfolio.entries;
@@ -208,7 +211,7 @@ function App() {
     function onRoute() {
       setRoute(location.hash);
       if (projectLink()) {
-        navigate(2, true);
+        navigate(usageLink(location.hash) ? 3 : 2, true);
         show(null);
       }
     }
@@ -226,11 +229,18 @@ function App() {
     let alive = true;
     setCloud(empty());
     setReport(null);
+    setSavedUsage(null);
     setLoadedFor(null);
-    navigate(user || projectLink() ? 2 : 0, true);
+    navigate(
+      usageLink(location.hash) ? 3 : user || projectLink() ? 2 : 0,
+      true,
+    );
     show(null);
     if (user) {
       wait(true);
+      db.rpc("cost_analysis_usage").then(({ data, error }) => {
+        if (alive) setSavedUsage({ user, report: data, error: !!error });
+      });
       db.rpc("cost_analysis_portfolio").then(({ data, error }) => {
         if (alive) {
           wait(false);
@@ -410,7 +420,7 @@ function App() {
         {error && !modal && <p role="alert">{error}</p>}
         {direct && !user ? (
           <article className="accessCard">
-            <AccessForm db={db} direct />
+            <AccessForm db={db} direct usage={usageLink(route)} />
           </article>
         ) : user && loadedFor !== user ? (
           !error && <p role="status">Apertura dei tuoi progetti…</p>
@@ -418,6 +428,9 @@ function App() {
           <Portfolio
             key={(user || "demo") + route + projectVisit}
             personal={!!user}
+            usageReport={
+              user && savedUsage?.user === user ? savedUsage.report : null
+            }
             data={portfolio}
             m={m}
             setM={setM}
@@ -432,7 +445,25 @@ function App() {
             login={() => show("login")}
           />
         ) : page === 3 ? (
-          <Billing report={report} setReport={setReport} />
+          user && savedUsage?.user !== user ? (
+            <p role="status">Lettura dei consumi…</p>
+          ) : (
+            <>
+              {user && savedUsage?.error && (
+                <p role="alert">
+                  Caricamento dei consumi non riuscito. Riprova aggiornando la
+                  pagina.
+                </p>
+              )}
+              <Billing
+                key={route + (report ? "file" : "online")}
+                report={report || (user ? savedUsage?.report : null)}
+                setReport={setReport}
+                online={!report && !!user}
+                initial={usageLink(route) ? route.split("/")[1] : null}
+              />
+            </>
+          )
         ) : (
           <>
             <section className="title">

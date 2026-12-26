@@ -1,3 +1,4 @@
+import { Usage } from "./Usage.jsx";
 import React, { useState } from "react";
 import {
   Database,
@@ -13,7 +14,7 @@ const usd = (n) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }) + " USD";
-export function Billing({ report, setReport }) {
+export function Billing({ report, setReport, online = false, initial }) {
   const [q, query] = useState(""),
     [scope, filter] = useState("Tutti"),
     [error, fail] = useState("");
@@ -58,7 +59,7 @@ export function Billing({ report, setReport }) {
               Apri report JSON
               <input type="file" accept=".json" onChange={load} />
             </label>
-            {report && (
+            {report && !online && (
               <button onClick={() => setReport(null)}>Chiudi report</button>
             )}
           </>
@@ -72,10 +73,12 @@ export function Billing({ report, setReport }) {
             Fatture per ambiente
           </h2>
           <p>
-            Apri il report privato di Cost Analysis per vedere piani, crediti,
-            ore Micro e branch di ogni progetto. Il file rimane in memoria in
-            questa scheda. Gli importi in USD restano separati dal registro in
-            euro.
+            {online
+              ? "Nessun report salvato in questo spazio. "
+              : "Accedi per vedere il report del tuo spazio. "}
+            Puoi anche aprire un report JSON per vedere piani, crediti, ore
+            Micro e branch di ogni progetto. Il file rimane in memoria in questa
+            scheda. Gli importi in USD restano separati dal registro in euro.
           </p>
         </article>
       ) : (
@@ -107,6 +110,7 @@ export function Billing({ report, setReport }) {
               </article>
             ))}
           </div>
+          {report.usage && <Usage report={report} initial={initial} />}
           <article className="summary">
             <h2>Fatture pagate per organizzazione</h2>
             <div className="scroll">
@@ -179,9 +183,9 @@ export function Billing({ report, setReport }) {
           </section>
           <small>
             I filtri agiscono sulle righe lorde. Nessun credito o costo
-            condiviso è stato distribuito ai singoli clienti. Gli abbinamenti
-            Todoist sono proposte basate sul nome. Il punto interrogativo indica
-            quelli più incerti.
+            condiviso è stato distribuito ai singoli clienti. I collegamenti a
+            Todoist possono essere indicativi. Il punto interrogativo segnala i
+            casi più incerti.
           </small>
           {invoices.map((i) => {
             let rows = i.rows.filter(matches);

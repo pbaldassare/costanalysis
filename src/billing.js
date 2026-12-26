@@ -1,3 +1,4 @@
+import { validUsage } from "./usage.js";
 export const sumBy = (rows, key) => rows.reduce((a, r) => a + r[key], 0);
 export function breakdown(i) {
   const branch = sumBy(
@@ -12,6 +13,7 @@ export function validReport(r) {
   const pos = (n) => Number.isSafeInteger(n) && n >= 0;
   return (
     str(r?.period) &&
+    validUsage(r.usage) &&
     str(r.asOf) &&
     Array.isArray(r.invoices) &&
     r.invoices.length > 0 &&

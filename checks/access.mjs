@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { empty } from "../src/portfolio.js";
+const report = process.argv[2]
+  ? JSON.parse(readFileSync(process.argv[2], "utf8"))
+  : null;
 const browser = await chromium.launch({ channel: "chrome" });
 const id = "00000000-0000-4000-8000-000000000033";
 const name = "Cliente prova";
@@ -64,6 +68,8 @@ try {
           user: { id: "example", email },
         });
       }
+      if (u.pathname === "/rest/v1/rpc/cost_analysis_usage")
+        return respond(report);
       if (u.pathname === "/rest/v1/rpc/cost_analysis_portfolio")
         return respond(data);
       return route.abort();
@@ -96,6 +102,35 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    if (report) {
+      await page.goto("http://127.0.0.1:5187/#supabase");
+      await page.locator(".usageList button").first().waitFor();
+      const fit = async () =>
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      await fit();
+      assert.equal(
+        await page.locator(".usageList button").count(),
+        report.invoices.flatMap((x) => x.rows).length,
+      );
+      await page.getByLabel("Ordina consumi").selectOption("storage");
+      await page.locator(".usageList button").first().click();
+      await page.locator(".usageSplit").waitFor();
+      await fit();
+      await click("Tutti gli ambienti");
+      await page
+        .getByRole("button", { name: /Attività da verificare/ })
+        .click();
+      assert.equal(await page.locator(".usageList button").count(), 2);
+      await page.goto(
+        "http://127.0.0.1:5187/#supabase/" + report.invoices[0].rows[1].ref,
+      );
+      await page.locator(".usageSplit").waitFor();
+      await fit();
+    }
     assert.equal(loggedIn, 1);
     assert.deepEqual(errors, []);
     console.log(width, "access passed");
