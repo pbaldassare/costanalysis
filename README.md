@@ -50,3 +50,9 @@ La scheda autenticata si apre anche con `#progetto/<uuid>`. La selezione è limi
 Le stime coprono i mesi compresi tra inizio e fine inclusi. Sono escluse dai costi attribuiti. Per il risultato si sottrae l’IVA indicata sugli incassi e si includono i costi singoli nella valuta selezionata. Le entrate da verificare sono distinte da quelle da incassare. L’importo IVA predefinito è zero.
 
 Per una copia locale modificabile, prepara un JSON privato con un solo progetto, le sole righe pertinenti e `focus` uguale all’ID del progetto. Usa lo stesso comando dei report Progetti. Il pulsante Scarica copia genera un nuovo HTML autonomo che contiene anche le modifiche. I dati restano in chiaro nella copia e non vengono sincronizzati. Conserva i file in uno spazio privato fuori da Git. Senza focus il report resta in sola lettura.
+
+## Accesso ai progetti online
+
+Il collegamento diretto apre la pagina di accesso del gestionale se manca la sessione. Per chiedere l’email di conferma inserisci l’indirizzo dell’account esistente e premi **Richiedi conferma**. Dopo la conferma torna alla scheda originale ed esegui l’accesso. L’app non invia email all’apertura. La sezione Progetti mette in evidenza le schede con note, segnalazioni, aggiornamenti tecnici o costi singoli recenti.
+
+Con il server di sviluppo attivo, `node checks/access.mjs` controlla il percorso di accesso con risposte simulate, senza contattare il servizio di autenticazione.

@@ -67,6 +67,7 @@ export function Portfolio({
   m,
   setM,
   editCost,
+  personal = false,
   readonly = false,
 }) {
   const [id, select] = useState(() =>
@@ -120,6 +121,20 @@ export function Portfolio({
                 ? x.net < 0
                 : x.net == null)),
   );
+  const recent = new Map();
+  if (personal && !p) {
+    for (const row of items) {
+      if (["note", "issue", "event", "charge"].includes(row.kind) && row.day) {
+        const last = row.closed_on || row.day;
+        if (!recent.has(row.project) || recent.get(row.project) < last)
+          recent.set(row.project, last);
+      }
+    }
+  }
+  const highlights = displayed
+    .filter((r) => recent.has(r.name))
+    .sort((a, b) => recent.get(b.name).localeCompare(recent.get(a.name)))
+    .slice(0, 3);
   const stats = p ? all.find((x) => x.id === id) : null;
   const subset = p ? [stats] : displayed;
   const value = (k) => subset.reduce((a, x) => a + x[k], 0);
@@ -577,6 +592,42 @@ export function Portfolio({
       {error && <p role="alert">{error}</p>}
       {!p && selected === "Progetti" && (
         <>
+          {personal && id && (
+            <p role="alert">
+              Il progetto richiesto non è disponibile per questo account.
+            </p>
+          )}
+          {highlights.length > 0 && (
+            <article className="recentProjects">
+              <h2>Progetti aggiornati di recente</h2>
+              <div>
+                {highlights.map((row) => (
+                  <button
+                    key={row.id}
+                    onClick={() => {
+                      annual(true);
+                      go(row);
+                    }}
+                  >
+                    <FolderOpen />
+                    <span>
+                      <b>{row.name}</b>
+                      <small>
+                        {[
+                          row.client,
+                          fmt(recent.get(row.name)),
+                          row.openCount + " attività aperte",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </div>
+            </article>
+          )}
           <section className="notice">
             <button onClick={() => changeView("Da ripartire")}>
               {money(total(period.unassigned))} da attribuire <ChevronRight />

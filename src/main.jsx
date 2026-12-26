@@ -28,6 +28,7 @@ import {
 import "@fontsource-variable/lexend";
 import "@fontsource-variable/jetbrains-mono";
 import "./style.css";
+import { AccessForm } from "./AccessForm.jsx";
 import { Portfolio } from "./Portfolio.jsx";
 import { empty, localChange, demoPortfolio } from "./portfolio.js";
 import { GmailPage } from "./Gmail.jsx";
@@ -132,7 +133,12 @@ function Charts({ rows, m, setM, active }) {
     </div>
   );
 }
+const projectLink = () => /^#progetto\/[a-f0-9-]{36}$/.test(location.hash);
 function App() {
+  const [route, setRoute] = useState(location.hash);
+  const [projectVisit, resetProjects] = useState(0);
+  const direct = /^#progetto\/[a-f0-9-]{36}$/.test(route);
+  const [loadedFor, setLoadedFor] = useState(null);
   const [user, setUser] = useState(null),
     [demo, setDemo] = useState(() => ({
       ...demoPortfolio(current),
@@ -177,7 +183,16 @@ function App() {
         .toLowerCase()
         .includes(q.trim().toLowerCase()),
     );
-  function navigate(n) {
+  function navigate(n, keepLink = false) {
+    if (n === 2 && !keepLink) resetProjects((i) => i + 1);
+    if (!keepLink && (projectLink() || direct)) {
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+      setRoute("");
+    }
     setPage(n);
     setKind("");
     setCategory("");
@@ -190,29 +205,40 @@ function App() {
     open(value);
   }
   useEffect(() => {
-    if (!db) return;
+    function onRoute() {
+      setRoute(location.hash);
+      if (projectLink()) {
+        navigate(2, true);
+        show(null);
+      }
+    }
+    window.addEventListener("hashchange", onRoute);
+    if (!db) return () => window.removeEventListener("hashchange", onRoute);
     const { data } = db.auth.onAuthStateChange((event, session) =>
       setUser(session?.user.id ?? null),
     );
-    return () => data.subscription.unsubscribe();
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener("hashchange", onRoute);
+    };
   }, []);
   useEffect(() => {
     let alive = true;
     setCloud(empty());
     setReport(null);
-    navigate(user ? 2 : 0);
-    show(
-      !user && /^#progetto\/[a-f0-9-]{36}$/.test(location.hash)
-        ? "login"
-        : null,
-    );
+    setLoadedFor(null);
+    navigate(user || projectLink() ? 2 : 0, true);
+    show(null);
     if (user) {
       wait(true);
       db.rpc("cost_analysis_portfolio").then(({ data, error }) => {
         if (alive) {
           wait(false);
           if (error) fail("Lettura fallita. Riprova aggiornando la pagina.");
-          else setCloud(data);
+          else {
+            setCloud(data);
+            setLoadedFor(user);
+          }
         }
       });
     }
@@ -247,15 +273,7 @@ function App() {
     wait(true);
     fail("");
     try {
-      if (action === "login") {
-        if (!db) throw Error();
-        const { error } = await db.auth.signInWithPassword(item);
-        if (error?.code === "email_not_confirmed")
-          return fail(
-            "Conferma prima l’indirizzo email tramite il messaggio di Supabase.",
-          );
-        if (error) throw error;
-      } else await change("entries", action, item);
+      await change("entries", action, item);
       if (action === "add") {
         setKind("");
         setCategory("");
@@ -269,11 +287,7 @@ function App() {
       }
       show(null);
     } catch {
-      fail(
-        action === "login"
-          ? "Accesso non riuscito. Verifica credenziali e connessione."
-          : "Operazione non riuscita. Controlla i dati e riprova.",
-      );
+      fail("Operazione non riuscita. Controlla i dati e riprova.");
     } finally {
       wait(false);
     }
@@ -282,7 +296,7 @@ function App() {
   function submit(e) {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.target));
-    if (login) return save("login", values);
+
     const { amount, ...item } = values;
     for (const k of ["provider", "project", "category"])
       if (!(item[k] = item[k].trim()))
@@ -358,7 +372,11 @@ function App() {
         <button
           disabled={busy}
           onClick={() =>
-            user ? db.auth.signOut({ scope: "local" }) : show("login")
+            user
+              ? db.auth.signOut({ scope: "local" })
+              : direct
+                ? document.querySelector(".access input")?.focus()
+                : show("login")
           }
         >
           {user ? (
@@ -375,7 +393,7 @@ function App() {
         </button>
       </header>
       <main>
-        {!user && page < 3 && (
+        {!user && !direct && page < 3 && (
           <section className="demo">
             <Cloud />
             Demo · Dati di esempio. Le modifiche si perdono al ricaricamento.
@@ -385,9 +403,16 @@ function App() {
           </section>
         )}
         {error && !modal && <p role="alert">{error}</p>}
-        {page === 2 ? (
+        {direct && !user ? (
+          <article className="accessCard">
+            <AccessForm db={db} direct />
+          </article>
+        ) : user && loadedFor !== user ? (
+          !error && <p role="status">Apertura dei tuoi progetti…</p>
+        ) : page === 2 ? (
           <Portfolio
-            key={user || "demo"}
+            key={(user || "demo") + route + projectVisit}
+            personal={!!user}
             data={portfolio}
             m={m}
             setM={setM}
@@ -665,38 +690,21 @@ function App() {
             if (!busy) show(null);
           }}
         >
-          <form onSubmit={submit}>
-            <h2>
-              {login
-                ? "Accedi a Cost Analysis"
-                : modal.id
-                  ? "Modifica costo"
-                  : "Nuovo costo"}
-              <button
-                disabled={busy}
-                type="button"
-                aria-label="Chiudi"
-                onClick={() => show(null)}
-              >
-                <X />
-              </button>
-            </h2>
-            {login ? (
-              <>
-                <small>
-                  Usa un account esistente del progetto Supabase condiviso. I
-                  dati demo restano separati.
-                </small>
-                <label>
-                  Email
-                  <input name="email" type="email" required />
-                </label>
-                <label>
-                  Password
-                  <input name="password" type="password" required />
-                </label>
-              </>
-            ) : (
+          {login ? (
+            <AccessForm db={db} close={() => show(null)} />
+          ) : (
+            <form onSubmit={submit}>
+              <h2>
+                {modal.id ? "Modifica costo" : "Nuovo costo"}
+                <button
+                  disabled={busy}
+                  type="button"
+                  aria-label="Chiudi"
+                  onClick={() => show(null)}
+                >
+                  <X />
+                </button>
+              </h2>
               <>
                 {!user && <small>Modalità demo · Modifiche temporanee</small>}
                 {[
@@ -807,28 +815,28 @@ function App() {
                   <small>Le modifiche si applicano a tutta la serie.</small>
                 )}
               </>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <section>
-              {modal.id && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="danger"
-                  onClick={() =>
-                    confirm("Eliminare il costo e tutti i suoi addebiti?") &&
-                    save("delete", { id: modal.id })
-                  }
-                >
-                  <Trash2 />
-                  Elimina
+              {error && <p role="alert">{error}</p>}
+              <section>
+                {modal.id && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="danger"
+                    onClick={() =>
+                      confirm("Eliminare il costo e tutti i suoi addebiti?") &&
+                      save("delete", { id: modal.id })
+                    }
+                  >
+                    <Trash2 />
+                    Elimina
+                  </button>
+                )}
+                <button disabled={busy} className="primary">
+                  {user ? "Salva costo" : "Salva nella demo"}
                 </button>
-              )}
-              <button disabled={busy} className="primary">
-                {login ? "Accedi" : user ? "Salva costo" : "Salva nella demo"}
-              </button>
-            </section>
-          </form>
+              </section>
+            </form>
+          )}
         </dialog>
       )}
     </>

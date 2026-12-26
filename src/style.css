@@ -1157,3 +1157,78 @@ form textarea {
   padding: 5px 12px;
   height: auto;
 }
+.accessCard {
+  width: min(440px, 100%);
+  margin: clamp(16px, 7vh, 75px) auto;
+  padding: clamp(20px, 4vw, 32px);
+}
+.access .accessIcon {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 500;
+}
+.access h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.access small,
+.access [role="status"],
+.access [role="alert"] {
+  line-height: 1.55;
+  font-size: 13px;
+}
+.access [role="status"] {
+  color: #05664f;
+}
+.access input,
+.access button[type="submit"] {
+  height: 42px;
+}
+.access .activation {
+  display: grid;
+  gap: 12px;
+  border-top: var(--line);
+  padding-top: 16px;
+}
+.access .activation button {
+  color: var(--blue);
+}
+.recentProjects {
+  margin-bottom: 16px;
+}
+.recentProjects > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
+}
+.recentProjects button {
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  padding: 14px;
+  justify-content: flex-start;
+  color: #154cb4;
+  background: #f6f9ff;
+  border-color: #dbe7fd;
+  gap: 13px;
+}
+.recentProjects button:hover {
+  background: #e8f1ff;
+}
+.recentProjects button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recentProjects button b {
+  font-weight: 500;
+  font-size: 14px;
+}
+.recentProjects button small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.55;
+}
